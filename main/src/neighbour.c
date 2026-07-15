@@ -1,15 +1,12 @@
 #include "neighbour.h"
 
+#include <errno.h>
 #include <stdlib.h>
 #include <stdio.h>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
-
-#include <esp_log.h>
-#include <esp_mac.h>
-#include <esp_timer.h>
+#include "bkhal/bklock.h"
+#include "bkhal/bklog.h"
+#include "bkhal/bktime.h"
 
 #include "ota.h"
 #include "scheduler.h"
@@ -32,9 +29,8 @@ typedef struct neighbours {
 	list_head_t neighbours;
 	scheduler_task_t housekeeping_task;
 	neighbour_t *clock_source;
-	portMUX_TYPE lock;
-	StaticSemaphore_t rssi_report_lock_buffer;
-	SemaphoreHandle_t rssi_report_lock;
+	bklock_spin_t lock;
+	bklock_mutex_t rssi_report_lock;
 	unsigned int rssi_report_index;
 	int64_t last_rssi_report_timestamp;
 } neighbours_t;
@@ -81,7 +77,7 @@ static int64_t get_global_clock(int64_t now, neighbour_t **src) {
 }
 
 static void update_clock_source(void) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	int64_t max_uptime = now;
 	neighbour_t *neigh;
 	neighbour_t *neigh_src = NULL;
@@ -95,13 +91,13 @@ static void update_clock_source(void) {
 	neighbours.clock_source = neigh_src;
 }
 
-esp_err_t neighbour_update(const uint8_t *address, int64_t timestamp_us, const neighbour_advertisement_t *adv) {
+int neighbour_update(const uint8_t *address, int64_t timestamp_us, const neighbour_advertisement_t *adv) {
 	neighbour_t *neigh = find_neighbour(address);
 	if (!neigh) {
-		ESP_LOGI(TAG, "New neighbour "MACSTR, MAC2STR(address));
+		BK_LOGI(TAG, "New neighbour "MAC_FMT_STR, MAC_FMT_ARGS(address));
 		neigh = calloc(1, sizeof(neighbour_t));
 		if (!neigh) {
-			return ESP_ERR_NO_MEM;
+			return -ENOMEM;
 		}
 		INIT_LIST_HEAD(neigh->list);
 		memcpy(neigh->address, address, sizeof(neigh->address));
@@ -115,15 +111,15 @@ esp_err_t neighbour_update(const uint8_t *address, int64_t timestamp_us, const n
 	neigh->last_advertisement = *adv;
 	update_clock_source();
 
-	return ESP_OK;
+	return 0;
 }
 
-esp_err_t neighbour_rx(const wireless_packet_t *packet) {
+int neighbour_rx(const wireless_packet_t *packet) {
 	neighbour_advertisement_t adv;
 	if (packet->len < sizeof(adv)) {
-		ESP_LOGD(TAG, "Got short advertisement packet, expected %u bytes but got only %u bytes",
+		BK_LOGD(TAG, "Got short advertisement packet, expected %u bytes but got only %u bytes",
 			 sizeof(adv), packet->len);
-		return ESP_ERR_INVALID_ARG;
+		return -EINVAL;
 	}
 	memcpy(&adv, packet->data, sizeof(adv));
 
@@ -141,7 +137,7 @@ static neighbour_rssi_info_t *neighbour_find_rssi_report(const neighbour_t *neig
 	return NULL;
 }
 
-esp_err_t neighbour_add_rssi_report(neighbour_t *neigh, const neighbour_rssi_info_t *new_report) {
+int neighbour_add_rssi_report(neighbour_t *neigh, const neighbour_rssi_info_t *new_report) {
 	const uint8_t *bcast_addr = wireless_get_broadcast_address();
 
 	// Try finding an entry that is not used anymore
@@ -149,16 +145,16 @@ esp_err_t neighbour_add_rssi_report(neighbour_t *neigh, const neighbour_rssi_inf
 		neighbour_rssi_info_t *report = &neigh->neighbour_rssi_reports[i];
 
 		if (wireless_is_broadcast_address(report->address)) {
-			ESP_LOGD(TAG, "Storing new RSSI report in preallocated entry");
+			BK_LOGD(TAG, "Storing new RSSI report in preallocated entry");
 			memcpy(report->address, new_report->address, sizeof(report->address));
 			report->rssi = new_report->rssi;
-			return ESP_OK;
+			return 0;
 		}
 	}
 
 	// No free entry in list, need to expand allocation
 	if (neigh->num_rssi_reports >= NEIGHBOUR_MAX_RSSI_REPORTS) {
-		return ESP_ERR_NO_MEM;
+		return -ENOMEM;
 	}
 
 	unsigned int new_num_rssi_reports = neigh->num_rssi_reports +
@@ -171,12 +167,12 @@ esp_err_t neighbour_add_rssi_report(neighbour_t *neigh, const neighbour_rssi_inf
 	// Try allocating a new set of rssi reports
 	neighbour_rssi_info_t *reallocated_reports = realloc(neigh->neighbour_rssi_reports, sizeof(neighbour_rssi_info_t) * (size_t)new_num_rssi_reports);
 	if (!reallocated_reports) {
-		return ESP_ERR_NO_MEM;
+		return -ENOMEM;
 	}
 	neigh->neighbour_rssi_reports = reallocated_reports;
 
 	// Store new report
-	ESP_LOGD(TAG, "Storing new RSSI report in reallocated array");
+	BK_LOGD(TAG, "Storing new RSSI report in reallocated array");
 	neighbour_rssi_info_t *report = &neigh->neighbour_rssi_reports[neigh->num_rssi_reports];
 	memcpy(report->address, new_report->address, sizeof(report->address));
 	report->rssi = new_report->rssi;
@@ -188,15 +184,15 @@ esp_err_t neighbour_add_rssi_report(neighbour_t *neigh, const neighbour_rssi_inf
 	}
 	neigh->num_rssi_reports = new_num_rssi_reports;
 
-	return ESP_OK;
+	return 0;
 }
 
-esp_err_t neighbour_update_rssi_reports(const uint8_t *address, const neighbour_rssi_info_packet_t *info, const void *payload) {
+int neighbour_update_rssi_reports(const uint8_t *address, const neighbour_rssi_info_packet_t *info, const void *payload) {
 	const neighbour_rssi_info_t *reports = payload;
 	neighbour_t *neigh = find_neighbour(address);
 
 	if (!neigh) {
-		return ESP_OK;
+		return 0;
 	}
 
 	for (unsigned int i = 0; i < info->num_rssi_reports; i++) {
@@ -207,46 +203,46 @@ esp_err_t neighbour_update_rssi_reports(const uint8_t *address, const neighbour_
 
 		neighbour_rssi_info_t *old_report = neighbour_find_rssi_report(neigh, report->address);
 		if (old_report) {
-			ESP_LOGD(TAG, "Updating old RSSI report");
+			BK_LOGD(TAG, "Updating old RSSI report");
 			old_report->rssi = report->rssi;
 		} else if (find_neighbour(report->address) || wireless_is_local_address(report->address)) {
-			esp_err_t err = neighbour_add_rssi_report(neigh, report);
+			int err = neighbour_add_rssi_report(neigh, report);
 			if (err) {
 				return err;
 			}
 		}
 	}
 
-	return ESP_OK;
+	return 0;
 }
 
-esp_err_t neighbour_rx_rssi_info(const wireless_packet_t *packet) {
+int neighbour_rx_rssi_info(const wireless_packet_t *packet) {
 	neighbour_rssi_info_packet_t info;
 	if (packet->len < sizeof(info)) {
-		ESP_LOGD(TAG, "Got short advertisement rssi, expected %u bytes but got only %u bytes",
+		BK_LOGD(TAG, "Got short advertisement rssi, expected %u bytes but got only %u bytes",
 			 sizeof(info), packet->len);
-		return ESP_ERR_INVALID_ARG;
+		return -EINVAL;
 	}
 	memcpy(&info, packet->data, sizeof(info));
 
 	size_t min_size = sizeof(info) + (size_t)info.num_rssi_reports * sizeof(neighbour_rssi_info_t);
 	if (packet->len < min_size) {
-		ESP_LOGD(TAG, "Got internally inconsistent RSSI packet, expected %u bytes but got only %u bytes",
+		BK_LOGD(TAG, "Got internally inconsistent RSSI packet, expected %u bytes but got only %u bytes",
 			 min_size, packet->len);
-		return ESP_ERR_INVALID_ARG;
+		return -EINVAL;
 	}
 
-	ESP_LOGD(TAG, "Received RSSI report with %u RSSI entries", info.num_rssi_reports);
-	if (xSemaphoreTake(neighbours.rssi_report_lock, 1)) {
-		esp_err_t err = neighbour_update_rssi_reports(packet->src_addr, &info, packet->data + sizeof(info));
-		xSemaphoreGive(neighbours.rssi_report_lock);
+	BK_LOGD(TAG, "Received RSSI report with %u RSSI entries", info.num_rssi_reports);
+	if (bklock_mutex_acquire_timeout(&neighbours.rssi_report_lock, 10)) {
+		int err = neighbour_update_rssi_reports(packet->src_addr, &info, packet->data + sizeof(info));
+		bklock_mutex_release(&neighbours.rssi_report_lock);
 		return err;
 	}
 
-	return ESP_OK;
+	return 0;
 }
 
-static esp_err_t send_next_rssi_report(void) {
+static int send_next_rssi_report(void) {
 	unsigned int reports_in_packet = 0;
 	struct {
 		neighbour_rssi_info_packet_t info;
@@ -276,14 +272,14 @@ static esp_err_t send_next_rssi_report(void) {
 		reports_in_packet++;
 	}
 
-	ESP_LOGD(TAG, "Sending RSSI report with %u RSSI entries", num_neighbours);
+	BK_LOGD(TAG, "Sending RSSI report with %u RSSI entries", num_neighbours);
 
 	// Fill in packet metadata
 	full_rssi_report_packet.info.packet_type = WIRELESS_PACKET_TYPE_NEIGHBOUR_RSSI_REPORT;
 	full_rssi_report_packet.info.num_rssi_reports = num_neighbours;
 
 	// Send the report
-	esp_err_t err = wireless_broadcast((const uint8_t *)&full_rssi_report_packet,
+	int err = wireless_broadcast((const uint8_t *)&full_rssi_report_packet,
 					   sizeof(full_rssi_report_packet.info) +
 					   sizeof(neighbour_rssi_info_t) * (size_t)reports_in_packet);
 	if (err) {
@@ -293,11 +289,11 @@ static esp_err_t send_next_rssi_report(void) {
 	neighbours.rssi_report_index += reports_in_packet;
 	neighbours.rssi_report_index %= num_neighbours;
 
-	return ESP_OK;
+	return 0;
 }
 
 static void neighbour_housekeeping(void *priv) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	int64_t global_clock = get_global_clock(now, NULL);
 	neighbour_t *neigh;
 	list_head_t *next;
@@ -305,7 +301,7 @@ static void neighbour_housekeeping(void *priv) {
 	LIST_FOR_EACH_ENTRY_SAFE(neigh, next, &neighbours.neighbours, list) {
 		int64_t age = now - neigh->last_local_adv_rx_timestamp_us;
 		if (age > NEIGHBOUR_TTL_US) {
-			ESP_LOGI(TAG, "Neighbour "MACSTR" TTL exceeded, deleting", MAC2STR(neigh->address));
+			BK_LOGI(TAG, "Neighbour "MAC_FMT_STR" TTL exceeded, deleting", MAC_FMT_ARGS(neigh->address));
 			taskENTER_CRITICAL(&neighbours.lock);
 			LIST_DELETE(&neigh->list);
 			if (neigh == neighbours.clock_source) {
@@ -321,7 +317,7 @@ static void neighbour_housekeeping(void *priv) {
 	}
 
 	if (now - neighbours.last_adv_timestamp >= NEIGHBOUR_ADV_INTERVAL_US || !neighbours.last_adv_timestamp) {
-		now = esp_timer_get_time();
+		now = bktime_get_monotonic_us();
 		global_clock = get_global_clock(now, NULL);
 		neighbour_advertisement_t adv = {
 			WIRELESS_PACKET_TYPE_NEIGHBOUR_ADVERTISEMENT,
@@ -335,11 +331,11 @@ static void neighbour_housekeeping(void *priv) {
 
 	if (now - neighbours.last_rssi_report_timestamp >= NEIGHBOUR_RSSI_REPORT_INTERVAL_US ||
 	    !neighbours.last_rssi_report_timestamp) {
-		esp_err_t err = send_next_rssi_report();
+		int err = send_next_rssi_report();
 		if (err) {
-			ESP_LOGW(TAG, "Failed to send rssi report: %d", err);
+			BK_LOGW(TAG, "Failed to send rssi report: %d", err);
 		}
-		neighbours.last_rssi_report_timestamp = esp_timer_get_time();
+		neighbours.last_rssi_report_timestamp = bktime_get_monotonic_us();
 	}
 
 	if (neighbour_has_neighbours()) {
@@ -354,8 +350,8 @@ static void neighbour_housekeeping(void *priv) {
 void neighbour_init() {
 	neighbours.last_adv_timestamp = 0;
 	neighbours.local_to_global_time_offset = 0;
-	neighbours.lock = (portMUX_TYPE)portMUX_INITIALIZER_UNLOCKED;
-	neighbours.rssi_report_lock = xSemaphoreCreateMutexStatic(&neighbours.rssi_report_lock_buffer);
+	BKLOCK_SPIN_INIT_UNLOCKED(neighbours.lock);
+	bklock_mutex_init(&neighbours.rssi_report_lock);
 	INIT_LIST_HEAD(neighbours.neighbours);
 	scheduler_task_init(&neighbours.housekeeping_task);
 	scheduler_schedule_task_relative(&neighbours.housekeeping_task, neighbour_housekeeping, NULL, MS_TO_US(0));
@@ -363,7 +359,7 @@ void neighbour_init() {
 }
 
 int64_t neighbour_get_global_clock_and_source(neighbour_t **src) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	return get_global_clock(now, src);
 }
 
@@ -374,15 +370,15 @@ int64_t neighbour_get_global_clock() {
 	return clock;
 }
 
-esp_err_t neighbour_update_rssi(const uint8_t *address, int rssi) {
+int neighbour_update_rssi(const uint8_t *address, int rssi) {
 	neighbour_t *neigh = find_neighbour(address);
 	if (!neigh) {
-		return ESP_ERR_NOT_FOUND;
+		return -ENOENT;
 	}
 
-	ESP_LOGD(TAG, "Updating RSSI of neighbour "MACSTR" to %d", MAC2STR(neigh->address), rssi);
+	BK_LOGD(TAG, "Updating RSSI of neighbour "MAC_FMT_STR" to %d", MAC_FMT_ARGS(neigh->address), rssi);
 	neigh->rssi = rssi;
-	return ESP_OK;
+	return 0;
 }
 
 int64_t neighbour_remote_to_local_time(const neighbour_t *neigh, int64_t remote_timestamp) {
@@ -394,7 +390,7 @@ int64_t neighbour_remote_to_local_time(const neighbour_t *neigh, int64_t remote_
 }
 
 int64_t neighbour_get_uptime(const neighbour_t *neigh) {
-	return get_uptime_us(neigh, esp_timer_get_time());
+	return get_uptime_us(neigh, bktime_get_monotonic_us());
 }
 
 bool neighbour_has_neighbours(void) {
@@ -406,7 +402,7 @@ void neighbour_print_list(void) {
 	printf("===========================================================================================================================================\r\n");
 	//      aa:bb:cc:dd:ee:ff   tallylight_v2    xxxxxxxxms    xxxxxms  -90dBm   100%   65535min        <short hash>    <firmware version>
 	neighbour_t *neigh;
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	unsigned int num_neighbours = 0;
 	LIST_FOR_EACH_ENTRY(neigh, &neighbours.neighbours, list) {
 		num_neighbours++;
@@ -422,8 +418,8 @@ void neighbour_print_list(void) {
 			hex_encode(neigh->last_static_info.firmware_sha256_hash, sizeof(neigh->last_static_info.firmware_sha256_hash),
 				   firmware_hash_str, sizeof(firmware_hash_str) - 1);
 			if (neigh->rssi == 0) {
-				printf(MACSTR"   %-13.*s   %9lums   %5lums     0dBm   %3d%%   %5dmin         %-13s   %-16.*s   %s\r\n",
-				       MAC2STR(neigh->address),
+				printf(MAC_FMT_STR"   %-13.*s   %9lums   %5lums     0dBm   %3d%%   %5dmin         %-13s   %-16.*s   %s\r\n",
+				       MAC_FMT_ARGS(neigh->address),
 				       static_strs_valid ? strnlen(platform_name, sizeof(neigh->last_static_info.platform_name)) : 3,
 				       static_strs_valid ? platform_name : "???",
 				       (unsigned long)(get_uptime_us(neigh, now) / 1000ULL),
@@ -435,8 +431,8 @@ void neighbour_print_list(void) {
 				       static_strs_valid ? firmware_str : "???",
 				       ota_status);
 			} else {
-				printf(MACSTR"   %-13.*s   %9lums   %5lums   %2ddBm   %3d%%   %5dmin         %-13s   %-16.*s   %s\r\n",
-				       MAC2STR(neigh->address),
+				printf(MAC_FMT_STR"   %-13.*s   %9lums   %5lums   %2ddBm   %3d%%   %5dmin         %-13s   %-16.*s   %s\r\n",
+				       MAC_FMT_ARGS(neigh->address),
 				       static_strs_valid ? strnlen(platform_name, sizeof(neigh->last_static_info.platform_name)) : 3,
 				       static_strs_valid ? platform_name : "???",
 				       (unsigned long)(get_uptime_us(neigh, now) / 1000ULL),
@@ -451,8 +447,8 @@ void neighbour_print_list(void) {
 			}
 		} else {
 			if (neigh->rssi == 0) {
-				printf(MACSTR"   %-13.*s   %9lums   %5lums     0dBm   ???       ???           ???             %-16.*s   %s\r\n",
-				       MAC2STR(neigh->address),
+				printf(MAC_FMT_STR"   %-13.*s   %9lums   %5lums     0dBm   ???       ???           ???             %-16.*s   %s\r\n",
+				       MAC_FMT_ARGS(neigh->address),
 				       static_strs_valid ? strnlen(platform_name, sizeof(neigh->last_static_info.platform_name)) : 3,
 				       static_strs_valid ? platform_name : "???",
 				       (unsigned long)(get_uptime_us(neigh, now) / 1000ULL),
@@ -461,8 +457,8 @@ void neighbour_print_list(void) {
 				       static_strs_valid ? firmware_str : "???",
 				       ota_status);
 			} else {
-				printf(MACSTR"   %-13.*s   %9lums   %5lums   %2ddBm   ???       ???           ???             %-16.*s   %s\r\n",
-				       MAC2STR(neigh->address),
+				printf(MAC_FMT_STR"   %-13.*s   %9lums   %5lums   %2ddBm   ???       ???           ???             %-16.*s   %s\r\n",
+				       MAC_FMT_ARGS(neigh->address),
 				       static_strs_valid ? strnlen(platform_name, sizeof(neigh->last_static_info.platform_name)) : 3,
 				       static_strs_valid ? platform_name : "???",
 				       (unsigned long)(get_uptime_us(neigh, now) / 1000ULL),
@@ -498,11 +494,11 @@ int8_t neighbour_get_rssi(const neighbour_t *neigh) {
 }
 
 unsigned int neighbour_take_rssi_reports(const neighbour_t *neigh, neighbour_rssi_info_t **rssi_reports) {
-	xSemaphoreTake(neighbours.rssi_report_lock, portMAX_DELAY);
+	bklock_mutex_acquire(&neighbours.rssi_report_lock);
 	*rssi_reports = neigh->neighbour_rssi_reports;
 	return neigh->num_rssi_reports;
 }
 
 void neighbour_put_rssi_reports(void) {
-	xSemaphoreGive(neighbours.rssi_report_lock);
+	bklock_mutex_release(&neighbours.rssi_report_lock);
 }

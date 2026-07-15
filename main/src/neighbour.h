@@ -3,9 +3,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <esp_err.h>
-#include <esp_now.h>
-
 #include "list.h"
 #include "wireless.h"
 
@@ -68,11 +65,11 @@ typedef struct neighbour {
 /* Non-threaded functions */
 void neighbour_init(void);
 const neighbour_t *neighbour_find_by_address(const uint8_t *address);
-esp_err_t neighbour_update(const uint8_t *address, int64_t timestamp_us, const neighbour_advertisement_t *adv);
-esp_err_t neighbour_rx(const wireless_packet_t *packet);
-esp_err_t neighbour_rx_rssi_info(const wireless_packet_t *packet);
+int neighbour_update(const uint8_t *address, int64_t timestamp_us, const neighbour_advertisement_t *adv);
+int neighbour_rx(const wireless_packet_t *packet);
+int neighbour_rx_rssi_info(const wireless_packet_t *packet);
 int64_t neighbour_get_global_clock_and_source(neighbour_t **src);
-esp_err_t neighbour_update_rssi(const uint8_t *address, int rssi);
+int neighbour_update_rssi(const uint8_t *address, int rssi);
 int64_t neighbour_remote_to_local_time(const neighbour_t *neigh, int64_t remote_timestamp);
 int64_t neighbour_get_uptime(const neighbour_t *neigh);
 void neighbour_print_list(void);
