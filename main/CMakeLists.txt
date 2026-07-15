@@ -1,6 +1,7 @@
 set(hal_srcs_esp32
 	hal/esp32/bkdelay.c
 	hal/esp32/bklock.c
+	hal/esp32/bkgpio.c
 	hal/esp32/bktask.c
 	hal/esp32/bktime.c)
 
@@ -19,7 +20,6 @@ set(srcs
 	src/default_color.c
 	src/fast_hsv2rgb_32bit.c
 	src/futil.c
-	src/gpio.c
 	src/i2c_bus.c
 	src/lis3dh.c
 	src/ltr_303als.c

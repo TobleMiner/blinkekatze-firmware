@@ -16,9 +16,10 @@
 #include <soc/gpio_sig_map.h>
 #include <soc/io_mux_reg.h>
 
+#include "bkhal/bkgpio.h"
+
 #include "color.h"
 #include "embedded_files.h"
-#include "gpio.h"
 #include "network.h"
 #include "util.h"
 
@@ -293,7 +294,7 @@ esp_err_t platform_tallylight_v2_probe(platform_t **ret) {
 	tally->rmt_channel = led_chan;
 	tally->rmt_encoder = led_encoder;
 
-	gpio_init();
+	bkgpio_init();
 	ESP_ERROR_CHECK(network_init());
 
 	esp_netif_inherent_config_t esp_netif_config = ESP_NETIF_INHERENT_DEFAULT_ETH();
