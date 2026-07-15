@@ -2,9 +2,7 @@
 
 #include <string.h>
 
-#include <esp_log.h>
-#include <esp_mac.h>
-#include <esp_timer.h>
+#include "bkhal/bklog.h"
 
 #include "scheduler.h"
 #include "util.h"
@@ -23,7 +21,7 @@ neighbour_status_t neighbour_status = { 0 };
 
 void neighbour_status_rx(const wireless_packet_t *packet, const neighbour_t *neigh) {
 	if (packet->len < sizeof(neighbour_status_packet_t)) {
-		ESP_LOGD(TAG, "Short packet received, expected %u bytes but got %u bytes", sizeof(neighbour_status_packet_t), packet->len);
+		BK_LOGD(TAG, "Short packet received, expected %u bytes but got %u bytes", sizeof(neighbour_status_packet_t), packet->len);
 		return;
 	}
 	neighbour_status_packet_t status;
@@ -31,14 +29,14 @@ void neighbour_status_rx(const wireless_packet_t *packet, const neighbour_t *nei
 	if (neigh) {
 		neighbour_update_status(neigh, &status);
 		uint32_t uptime_ms = neighbour_get_uptime(neigh) / 1000;
-		ESP_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <%lums>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
+		BK_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <%lums>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
 			 MAC_FMT_ARGS(packet->src_addr), uptime_ms, (int)status.battery_soc_percent,
 			 (int)status.battery_voltage_mv, (int)status.battery_current_ma,
 			 DIV_ROUND((int)status.battery_temperature_0_1k - 2732, 10),
 			 (int)status.battery_time_to_empty_min, (int)status.battery_full_charge_capacity_mah,
 			 (int)status.battery_soh_percent);
 	} else {
-		ESP_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <??""?>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
+		BK_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <??""?>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
 			 MAC_FMT_ARGS(packet->src_addr), (int)status.battery_soc_percent,
 			 (int)status.battery_voltage_mv, (int)status.battery_current_ma,
 			 DIV_ROUND((int)status.battery_temperature_0_1k - 2732, 10),
@@ -47,9 +45,9 @@ void neighbour_status_rx(const wireless_packet_t *packet, const neighbour_t *nei
 	}
 }
 
-static esp_err_t neighbour_status_update_(void) {
+static int neighbour_status_update_(void) {
 	int64_t now = neighbour_get_global_clock();
-	esp_err_t err = ESP_OK;
+	int err = 0;
 	if (now > neighbour_status.timestamp_last_status_tx_us + MS_TO_US(NEIGHBOUR_STATUS_INTERVAL_MS)) {
 		neighbour_status_packet_t status = { .packet_type = WIRELESS_PACKET_TYPE_NEIGHBOUR_STATUS };
 		if (neighbour_status.gauge) {
