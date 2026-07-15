@@ -1,3 +1,9 @@
+set(hal_srcs_esp32
+	hal/esp32/bkdelay.c
+	hal/esp32/bklock.c
+	hal/esp32/bktask.c
+	hal/esp32/bktime.c)
+
 set(srcs
 	src/bonk.c
 	src/bq24295.c
@@ -50,8 +56,8 @@ set(srcs
 	src/util.c
 	src/wireless.c)
 
-idf_component_register(SRCS ${srcs}
-		       INCLUDE_DIRS "src"
+idf_component_register(SRCS ${srcs} ${hal_srcs_esp32}
+		       INCLUDE_DIRS "src" "hal/esp32/include" "hal/include"
 		       EMBED_FILES ${BUILD_DIR}/colorcal_16x16x16_9bit.bin ${BUILD_DIR}/colorcal_16x16x16_11bit.bin ${BUILD_DIR}/colorcal_16x16x16_12bit.bin ${BUILD_DIR}/colorcal_32x32x32_12bit.bin ${BUILD_DIR}/colorcal_laempan_16x16x16_11bit.bin ${PROJECT_DIR}/main/assets/wireless_key)
 
 add_custom_command(OUTPUT ${BUILD_DIR}/bq27546_inr18650_df.c

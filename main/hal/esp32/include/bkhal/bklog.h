@@ -1,0 +1,17 @@
+#pragma once
+
+#include <esp_log.h>
+
+#define BK_LOGE ESP_LOGE
+#define BK_LOGW ESP_LOGW
+#define BK_LOGI ESP_LOGI
+#define BK_LOGD ESP_LOGD
+#define BK_LOGV ESP_LOGV
+
+#define BK_LOG_ERROR	ESP_LOG_ERROR
+#define BK_LOG_WARN	ESP_LOG_WARN
+#define BK_LOG_INFO	ESP_LOG_INFO
+#define BK_LOG_DEBUG	ESP_LOG_DEBUG
+#define BK_LOG_VERBOSE	ESP_LOG_VERBOSE
+
+#define BK_LOG_BUFFER_HEXDUMP ESP_LOG_BUFFER_HEXDUMP

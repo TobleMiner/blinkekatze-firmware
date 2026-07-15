@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include <esp_log.h>
+#include "bkhal/bklog.h"
 
 #include "settings.h"
 
@@ -29,7 +29,7 @@ void color_channel_offset_init(color_channel_offset_t *offset, unsigned int *off
 	load_default_offsets(offset);
 }
 
-esp_err_t color_channel_set_offset(color_channel_offset_t *offset, unsigned int channel, unsigned int val) {
+int color_channel_set_offset(color_channel_offset_t *offset, unsigned int channel, unsigned int val) {
 	if (channel >= offset->num_offsets) {
 		return ESP_ERR_INVALID_ARG;
 	}
@@ -42,7 +42,7 @@ esp_err_t color_channel_set_offset(color_channel_offset_t *offset, unsigned int 
 
 void color_channel_offset_rx(color_channel_offset_t *offset, const wireless_packet_t *packet) {
 	if (packet->len < sizeof(color_channel_offset_packet_t)) {
-		ESP_LOGE(TAG, "Short packet received. Expected %zu bytes but got %u bytes", sizeof(color_channel_offset_packet_t), packet->len);
+		BK_LOGE(TAG, "Short packet received. Expected %zu bytes but got %u bytes", sizeof(color_channel_offset_packet_t), packet->len);
 		return;
 	}
 

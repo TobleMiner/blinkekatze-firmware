@@ -1,7 +1,5 @@
 #include "color.h"
 
-#include <stdint.h>
-
 #include "fast_hsv2rgb.h"
 #include "util.h"
 

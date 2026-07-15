@@ -2,8 +2,7 @@
 
 #include <string.h>
 
-#include <esp_err.h>
-#include <esp_log.h>
+#include "bkhal/bklog.h"
 
 #include "scheduler.h"
 #include "shared_config.h"
@@ -66,8 +65,8 @@ void default_color_apply(color_hsv_t *color) {
 void default_color_rx(const wireless_packet_t *packet) {
 	default_color_config_packet_t config_packet;
 	if (packet->len < sizeof(config_packet)) {
-		ESP_LOGD(TAG, "Received short packet, expected %u bytes but got only %u bytes",
-		         sizeof(config_packet), packet->len);
+		BK_LOGD(TAG, "Received short packet, expected %u bytes but got only %u bytes",
+		        sizeof(config_packet), packet->len);
 		return;
 	}
 	memcpy(&config_packet, packet->data, sizeof(config_packet));

@@ -1,6 +1,6 @@
 #include "color_override.h"
 
-#include <esp_log.h>
+#include "bkhal/bklog.h"
 
 #include "main.h"
 #include "neighbour.h"
@@ -85,8 +85,8 @@ static void add_override(const color_override_packet_t *override_packet) {
 void color_override_rx(wireless_packet_t *packet) {
 	color_override_packet_t override_packet;
 	if (packet->len < sizeof(override_packet)) {
-		ESP_LOGD(TAG, "Received short packet! Expecting %u bytes but got only %u bytes",
-			 sizeof(override_packet), packet->len);
+		BK_LOGD(TAG, "Received short packet! Expecting %u bytes but got only %u bytes",
+			sizeof(override_packet), packet->len);
 		return;
 	}
 	memcpy(&override_packet, packet->data, sizeof(override_packet));

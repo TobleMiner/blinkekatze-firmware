@@ -2,8 +2,6 @@
 
 #include <stdint.h>
 
-#include <esp_err.h>
-
 #include "color.h"
 #include "lis3dh.h"
 #include "neighbour_rssi_delay_model.h"

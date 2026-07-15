@@ -2,8 +2,10 @@
 
 #include <string.h>
 
-#include <esp_log.h>
-#include <esp_timer.h>
+#include <esp_err.h>
+
+#include "bkhal/bktime.h"
+#include "bkhal/bklog.h"
 
 #include "main.h"
 #include "platform_laempan.h"
@@ -100,7 +102,7 @@ static void config_update(bonk_t *bonk) {
 }
 
 static void update_magnitude(bonk_t *bonk) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	uint32_t magnitude = 0;
 	for (int i = 0; i < ARRAY_SIZE(bonk->bonks); i++) {
 		const bonk_event_t *buffered_bonk = &bonk->bonks[i];
@@ -127,17 +129,17 @@ static void update_magnitude(bonk_t *bonk) {
 }
 
 void bonk_trigger(bonk_t *bonk, uint32_t magnitude) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	bonk_tx_bonk(now, magnitude);
 	process_bonk(bonk, now, magnitude);
-	ESP_LOGD(TAG, "BONK! intensity: %lu", (long unsigned int)magnitude);
+	BK_LOGD(TAG, "BONK! intensity: %lu", (long unsigned int)magnitude);
 }
 
-static esp_err_t bonk_update_(bonk_t *bonk) {
+static int bonk_update_(bonk_t *bonk) {
 	if (bonk->accel) {
-		esp_err_t err = lis3dh_update(bonk->accel);
+		int err = lis3dh_update(bonk->accel);
 		if (err) {
-			ESP_LOGE(TAG, "Failed to update accelerometer: %d", err);
+			BK_LOGE(TAG, "Failed to update accelerometer: %d", err);
 			return err;
 		}
 		if (lis3dh_has_click_been_detected(bonk->accel)) {
@@ -147,7 +149,7 @@ static esp_err_t bonk_update_(bonk_t *bonk) {
 	}
 	update_magnitude(bonk);
 	config_update(bonk);
-	return ESP_OK;
+	return 0;
 }
 
 static void bonk_update(void *priv);
@@ -205,7 +207,7 @@ static void rx_config(bonk_t *bonk, const wireless_packet_t *packet, const bonk_
 
 void bonk_rx(bonk_t *bonk, const wireless_packet_t *packet, const neighbour_t *neigh) {
 	if (packet->len < sizeof(bonk_packet_t)) {
-		ESP_LOGE(TAG, "Short packet received. Expected %zu bytes but got %u bytes", sizeof(bonk_packet_t), packet->len);
+		BK_LOGE(TAG, "Short packet received. Expected %zu bytes but got %u bytes", sizeof(bonk_packet_t), packet->len);
 		return;
 	}
 

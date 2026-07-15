@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#include <esp_log.h>
+#include "bkhal/bklog.h"
 
 #include "color.h"
 #include "util.h"
@@ -92,7 +92,7 @@ static void wled_color_palette_get_color_at(color_t *color, const color_palette_
 
 
 	if (idx_before == idx_after) {
-		ESP_LOGV(TAG, "Showing %u, pos: %u", idx_before, pos);
+		BK_LOGV(TAG, "Showing %u, pos: %u", idx_before, pos);
 		color->format = COLOR_FORMAT_RGB16;
 		color->rgb = color_before;
 	} else {
@@ -108,10 +108,10 @@ static void wled_color_palette_get_color_at(color_t *color, const color_palette_
 		if (pos_after > pos_before && pos >= pos_before) {
 			blend_progress = (uint32_t)pos_progress * COLOR_BLEND_MAX / pos_length;
 		} else {
-			ESP_LOGD(TAG, "Can't compute blend progress, %u, %u, %u", pos_after, pos_before, pos);
+			BK_LOGD(TAG, "Can't compute blend progress, %u, %u, %u", pos_after, pos_before, pos);
 		}
 
-		ESP_LOGV(TAG, "Blending %u -> %u, pos: %u, blend: %u", idx_before, idx_after, pos, blend_progress);
+		BK_LOGV(TAG, "Blending %u -> %u, pos: %u, blend: %u", idx_before, idx_after, pos, blend_progress);
 		color_blend_rgb(color, &color_before, &color_after, blend_progress);
 	}
 }
