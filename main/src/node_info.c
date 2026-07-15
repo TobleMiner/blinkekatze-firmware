@@ -2,8 +2,7 @@
 
 #include <stdio.h>
 
-#include <esp_app_desc.h>
-#include <esp_mac.h>
+#include "bkhal/bkfwinfo.h"
 
 #include "platform_laempan.h"
 #include "power_control.h"
@@ -28,10 +27,9 @@ void node_info_print_local() {
 		printf("Time to empty: %dmin\r\n", (int)MAX(bq27546_get_time_to_empty_min(node_info.platform->gauge), -1));
 	}
 	printf("Firmware:\r\n");
-	const esp_app_desc_t *app_desc = esp_app_get_description();
-	printf("  Version:     %s\r\n", app_desc->version);
+	printf("  Version:     %s\r\n", bkfwinfo_get_version());
 	char firmware_hash_str[32 * 2 + 1] = { 0 };
-	hex_encode(app_desc->app_elf_sha256, sizeof(app_desc->app_elf_sha256), firmware_hash_str, sizeof(firmware_hash_str) - 1);
+	hex_encode(bkfwinfo_get_sha256_hash(), 32, firmware_hash_str, sizeof(firmware_hash_str) - 1);
 	printf("  SHA256:      %s\r\n", firmware_hash_str);
 
 	if (node_info.platform && node_info.platform->def && node_info.platform->def->name) {
