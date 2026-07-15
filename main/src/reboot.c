@@ -6,6 +6,8 @@
 #include <esp_mac.h>
 #include <esp_system.h>
 
+#include "util.h"
+
 typedef struct reboot_packet {
 	uint8_t packet_type;
 	uint8_t node_address[WIRELESS_ETH_ALEN];
@@ -18,8 +20,8 @@ void reboot_tx(const uint8_t *address) {
 		.packet_type = WIRELESS_PACKET_TYPE_UID
 	};
 	memcpy(reboot_packet.node_address, address, sizeof(reboot_packet.node_address));
-	ESP_LOGD(TAG, "rebooting "MACSTR,
-		 MAC2STR(reboot_packet.node_address));
+	ESP_LOGD(TAG, "rebooting "MAC_FMT_STR,
+		 MAC_FMT_ARGS(reboot_packet.node_address));
 	wireless_broadcast((const uint8_t *)&reboot_packet, sizeof(reboot_packet));
 }
 
@@ -32,8 +34,8 @@ esp_err_t reboot_rx(const wireless_packet_t *packet) {
 	}
 	memcpy(&reboot_packet, packet->data, sizeof(reboot_packet));
 
-	ESP_LOGV(TAG, "Got reboot for "MACSTR,
-		 MAC2STR(reboot_packet.node_address));
+	ESP_LOGV(TAG, "Got reboot for "MAC_FMT_STR,
+		 MAC_FMT_ARGS(reboot_packet.node_address));
 	const uint8_t *mac_address = wireless_get_mac_address();
 	const uint8_t *bcast_address = wireless_get_broadcast_address();
 	if (!memcmp(mac_address, reboot_packet.node_address, sizeof(reboot_packet.node_address)) ||

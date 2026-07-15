@@ -31,15 +31,15 @@ void neighbour_status_rx(const wireless_packet_t *packet, const neighbour_t *nei
 	if (neigh) {
 		neighbour_update_status(neigh, &status);
 		uint32_t uptime_ms = neighbour_get_uptime(neigh) / 1000;
-		ESP_LOGD(TAG, "<"MACSTR"> Uptime <%lums>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
-			 MAC2STR(packet->src_addr), uptime_ms, (int)status.battery_soc_percent,
+		ESP_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <%lums>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
+			 MAC_FMT_ARGS(packet->src_addr), uptime_ms, (int)status.battery_soc_percent,
 			 (int)status.battery_voltage_mv, (int)status.battery_current_ma,
 			 DIV_ROUND((int)status.battery_temperature_0_1k - 2732, 10),
 			 (int)status.battery_time_to_empty_min, (int)status.battery_full_charge_capacity_mah,
 			 (int)status.battery_soh_percent);
 	} else {
-		ESP_LOGD(TAG, "<"MACSTR"> Uptime <??""?>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
-			 MAC2STR(packet->src_addr), (int)status.battery_soc_percent,
+		ESP_LOGD(TAG, "<"MAC_FMT_STR"> Uptime <??""?>, Battery <%d%%, %dmV, %dmA, %d°C, %dmin, %dmAh, %d%%>",
+			 MAC_FMT_ARGS(packet->src_addr), (int)status.battery_soc_percent,
 			 (int)status.battery_voltage_mv, (int)status.battery_current_ma,
 			 DIV_ROUND((int)status.battery_temperature_0_1k - 2732, 10),
 			 (int)status.battery_time_to_empty_min, (int)status.battery_full_charge_capacity_mah,

@@ -23,7 +23,7 @@ void node_info_init(platform_t *platform) {
 
 void node_info_print_local() {
 	const uint8_t *address = wireless_get_mac_address();
-	printf("Node address:  "MACSTR"\r\n", MAC2STR(address));
+	printf("Node address:  "MAC_FMT_STR"\r\n", MAC_FMT_ARGS(address));
 	if (node_info.platform->gauge) {
 		printf("Time to empty: %dmin\r\n", (int)MAX(bq27546_get_time_to_empty_min(node_info.platform->gauge), -1));
 	}
@@ -64,7 +64,7 @@ void node_info_print_local() {
 
 void node_info_print_remote(const neighbour_t *neigh) {
 	const uint8_t *address = neigh->address;
-	printf("Node address:  "MACSTR"\r\n", MAC2STR(address));
+	printf("Node address:  "MAC_FMT_STR"\r\n", MAC_FMT_ARGS(address));
 	if (neigh->last_status.packet_type) {
 		const neighbour_status_packet_t *status = &neigh->last_status;
 		printf("Time to empty: %dmin\r\n", (int)status->battery_time_to_empty_min);
@@ -110,7 +110,7 @@ void node_info_print_remote(const neighbour_t *neigh) {
 		for (unsigned int i = 0; i < num_reports; i++) {
 			neighbour_rssi_info_t *report = &rssi_reports[i];
 			if (!wireless_is_broadcast_address(report->address)) {
-				printf("  "MACSTR": %d dBm\r\n", MAC2STR(report->address), report->rssi);
+				printf("  "MAC_FMT_STR": %d dBm\r\n", MAC_FMT_ARGS(report->address), report->rssi);
 			}
 		}
 	}

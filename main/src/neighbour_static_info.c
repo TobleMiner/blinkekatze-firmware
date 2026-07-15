@@ -59,7 +59,7 @@ void neighbour_static_info_init(const platform_t *platform) {
 }
 
 void neighbour_static_info_get_ap_ssid(const neighbour_t *neigh, char *buf, size_t len) {
-	snprintf(buf, len, "blinkekatze_"MACSTR, MAC2STR(neigh->address));
+	snprintf(buf, len, "blinkekatze_"MAC_FMT_STR, MAC_FMT_ARGS(neigh->address));
 }
 
 bool neighbour_static_info_get_ap_password(const neighbour_t *neigh, char *buf, size_t len) {

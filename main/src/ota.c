@@ -360,8 +360,8 @@ esp_err_t ota_init() {
 
 static esp_err_t handle_ota_start_packet(const ota_packet_t *ota_packet, const wireless_packet_t *packet, const neighbour_t *neigh) {
 	if (ota.state == OTA_STATE_IDLE) {
-		ESP_LOGD(TAG, "Got OTA init from "MACSTR", upate size: %lu bytes",
-			 MAC2STR(packet->src_addr),
+		ESP_LOGD(TAG, "Got OTA init from "MAC_FMT_STR", upate size: %lu bytes",
+			 MAC_FMT_ARGS(packet->src_addr),
 			 (unsigned long)ota_packet->init.firmware_size);
 		if (neigh) {
 			const uint8_t *neighbour_firmware_hash = neighbour_static_info_get_firmware_sha256_hash(neigh);

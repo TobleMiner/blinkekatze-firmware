@@ -337,7 +337,7 @@ esp_err_t wireless_init() {
 			.beacon_interval = 500
 		}
 	};
-	snprintf((char *)ap_cfg.ap.ssid, 32, "blinkekatze_"MACSTR, MAC2STR(ap_mac_address));
+	snprintf((char *)ap_cfg.ap.ssid, 32, "blinkekatze_"MAC_FMT_STR, MAC_FMT_ARGS(ap_mac_address));
 	generate_psk(ap_password, WIRELESS_AP_PASSWORD_LENGTH);
 	memcpy(ap_cfg.ap.password, ap_password, WIRELESS_AP_PASSWORD_LENGTH);
 	err = esp_wifi_set_config(WIFI_IF_AP, &ap_cfg);

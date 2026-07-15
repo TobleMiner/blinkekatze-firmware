@@ -26,9 +26,9 @@ void uid_enable(const uint8_t *address, bool enable) {
 		.enable = enable ? 1: 0
 	};
 	memcpy(uid_packet.node_address, address, sizeof(uid_packet.node_address));
-	ESP_LOGD(TAG, "%s UID on "MACSTR,
+	ESP_LOGD(TAG, "%s UID on "MAC_FMT_STR,
 		 enable ? "enabling" : "disabling",
-		 MAC2STR(uid_packet.node_address));
+		 MAC_FMT_ARGS(uid_packet.node_address));
 	wireless_broadcast((const uint8_t *)&uid_packet, sizeof(uid_packet));
 }
 
@@ -41,9 +41,9 @@ esp_err_t uid_rx(const wireless_packet_t *packet) {
 	}
 	memcpy(&uid_packet, packet->data, sizeof(uid_packet));
 
-	ESP_LOGV(TAG, "Got %s UID for "MACSTR,
+	ESP_LOGV(TAG, "Got %s UID for "MAC_FMT_STR,
 		 uid_packet.enable ? "enable" : "disable",
-		 MAC2STR(uid_packet.node_address));
+		 MAC_FMT_ARGS(uid_packet.node_address));
 	const uint8_t *mac_address = wireless_get_mac_address();
 	const uint8_t *bcast_address = wireless_get_broadcast_address();
 	if (!memcmp(mac_address, uid_packet.node_address, sizeof(uid_packet.node_address)) ||
