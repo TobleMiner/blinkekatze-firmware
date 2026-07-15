@@ -1,9 +1,7 @@
 #include "ltr_303als.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
-
-#include <esp_log.h>
+#include "bkhal/bkdelay.h"
+#include "bkhal/bklog.h"
 
 #include "util.h"
 
@@ -43,35 +41,35 @@ esp_err_t ltr_303als_init(ltr_303als_t *lis, i2c_bus_t *bus) {
 	uint8_t device_id[2];
 	esp_err_t err = read_registers(lis, REG_PART_ID, device_id, ARRAY_SIZE(device_id));
 	if (err) {
-		ESP_LOGE(TAG, "Failed to read device id registers: %d", err);
+		BK_LOGE(TAG, "Failed to read device id registers: %d", err);
 		return err;
 	}
 
 	if (device_id[0] != PART_ID ||
 	    device_id[1] != MANUFACTURER_ID) {
-		ESP_LOGE(TAG, "Unsupported device id: part=0x%02x, manufacturer=%02x", device_id[0], device_id[1]);
+		BK_LOGE(TAG, "Unsupported device id: part=0x%02x, manufacturer=%02x", device_id[0], device_id[1]);
 		return ESP_ERR_NOT_SUPPORTED;
 	}
 
-	ESP_LOGI(TAG, "Found LTR-303ALS @0x%02x", ADDRESS);
+	BK_LOGI(TAG, "Found LTR-303ALS @0x%02x", ADDRESS);
 
 	err = write_register(lis, REG_CONTR, REG_CONTR_SW_RESET);
 	if (err) {
-		ESP_LOGE(TAG, "Failed to perform software reset: %d", err);
+		BK_LOGE(TAG, "Failed to perform software reset: %d", err);
 		return err;
 	}
 
-	vTaskDelay(pdMS_TO_TICKS(100));
+	bkdelay_ms(100);
 
 	err = write_register(lis, REG_CONTR,
 			     REG_CONTR_ALS_GAIN_96X |
 			     REG_CONTR_ALS_MODE_ACTIVE);
 	if (err) {
-		ESP_LOGE(TAG, "Failed to configure sensor to active mode: %d", err);
+		BK_LOGE(TAG, "Failed to configure sensor to active mode: %d", err);
 		return err;
 	}
 
-	vTaskDelay(pdMS_TO_TICKS(10));
+	bkdelay_ms(10);
 
 	return ESP_OK;
 }
@@ -80,7 +78,7 @@ esp_err_t ltr_303als_update(ltr_303als_t *lis) {
 	uint8_t status;
 	esp_err_t err = read_register(lis, REG_ALS_STATUS, &status);
 	if (err) {
-		ESP_LOGW(TAG, "Failed to read status register: %d", err);
+		BK_LOGW(TAG, "Failed to read status register: %d", err);
 		return err;
 	}
 
@@ -88,7 +86,7 @@ esp_err_t ltr_303als_update(ltr_303als_t *lis) {
 		uint8_t als_data[4];
 		esp_err_t err = read_registers(lis, REG_ALS_DATA, als_data, ARRAY_SIZE(als_data));
 		if (err) {
-			ESP_LOGE(TAG, "Failed to read data registers: %d", err);
+			BK_LOGE(TAG, "Failed to read data registers: %d", err);
 			return err;
 		}
 
