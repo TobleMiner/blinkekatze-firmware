@@ -2,10 +2,8 @@
 
 #include <stdio.h>
 
-#include <esp_app_desc.h>
-#include <esp_log.h>
-#include <esp_mac.h>
-#include <esp_timer.h>
+#include "bkhal/bkfwinfo.h"
+#include "bkhal/bklog.h"
 
 #include "scheduler.h"
 #include "util.h"
@@ -24,7 +22,7 @@ static neighbour_static_info_t neighbour_static_info = { 0 };
 
 void neighbour_static_info_rx(const wireless_packet_t *packet, const neighbour_t *neigh) {
 	if (packet->len < sizeof(neighbour_static_info_packet_t)) {
-		ESP_LOGI(TAG, "Short packet received, expected %u bytes but got %u bytes", sizeof(neighbour_static_info_packet_t), packet->len);
+		BK_LOGI(TAG, "Short packet received, expected %u bytes but got %u bytes", sizeof(neighbour_static_info_packet_t), packet->len);
 		return;
 	}
 	neighbour_static_info_packet_t static_info;
@@ -41,9 +39,9 @@ static void neighbour_static_info_update(void *arg) {
 	if (delta_ms >= STATIC_INFO_TX_INTERVAL_MS || !neighbour_static_info.last_tx_timestamp) {
 		neighbour_static_info_packet_t info = { .packet_type = WIRELESS_PACKET_TYPE_NEIGHBOUR_STATIC_INFO };
 		memcpy(info.ap_password, wireless_get_ap_password(), WIRELESS_AP_PASSWORD_LENGTH);
-		const esp_app_desc_t *app_desc = esp_app_get_description();
-		memcpy(info.firmware_version, app_desc->version, sizeof(info.firmware_version));
-		memcpy(info.firmware_sha256_hash, app_desc->app_elf_sha256, sizeof(info.firmware_sha256_hash));
+		// TODO: handle lemgth of version (and maybe also hash data) better. Maybe provide packet as target to copy to?
+		memcpy(info.firmware_version, bkfwinfo_get_version(), sizeof(info.firmware_version));
+		memcpy(info.firmware_sha256_hash, bkfwinfo_get_sha256_hash(), sizeof(info.firmware_sha256_hash));
 		const char *platform_name = platform_get_name(neighbour_static_info.platform);
 		memcpy(info.platform_name, platform_name, MIN(sizeof(info.platform_name), strlen(platform_name)));
 		wireless_broadcast((const uint8_t *)&info, sizeof(info));
