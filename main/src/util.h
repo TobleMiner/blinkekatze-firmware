@@ -98,4 +98,7 @@ esp_err_t xlate_err(int err);
 #define XSTRINGIFY(str) STRINGIFY(str)
 #endif
 
+#define MAC_FMT_STR "%02x:%02x:%02x:%02x:%02x:%02x"
+#define MAC_FMT_ARGS(addr_) (addr_)[0], (addr_)[1], (addr_)[2], (addr_)[3], (addr_)[4], (addr_)[5]
+
 int strcmp_null(const void *a, const void *b);
