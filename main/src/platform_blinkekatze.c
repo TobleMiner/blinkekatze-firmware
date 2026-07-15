@@ -14,6 +14,8 @@
 #include <soc/gpio_sig_map.h>
 #include <soc/io_mux_reg.h>
 
+#include "bkhal/bki2c.h"
+
 #include "bq27546_dataflash.h"
 #include "color.h"
 #include "embedded_files.h"
@@ -262,11 +264,13 @@ esp_err_t platform_blinkekatze_probe(platform_t **ret) {
 		return ESP_ERR_NO_MEM;
 	}
 
-	i2c_bus_init(&katze->i2c_bus, I2C_NUM_0, 0, 2, 100000);
+	bki2c_configure(&katze->i2c_bus.hal_bus, I2C_NUM_0, 0, 2, 100000);
+	i2c_bus_init(&katze->i2c_bus, 0, 2, 100000);
 	esp_err_t err =	bq27546_init(&katze->gauge, &katze->i2c_bus);
 	if (err) {
 		i2c_bus_deinit(&katze->i2c_bus);
-		i2c_bus_init(&katze->i2c_bus, I2C_NUM_0, 8, 2, 100000);
+		bki2c_configure(&katze->i2c_bus.hal_bus, I2C_NUM_0, 8, 2, 100000);
+		i2c_bus_init(&katze->i2c_bus, 8, 2, 100000);
 		err = bq27546_init(&katze->gauge, &katze->i2c_bus);
 		if (err) {
 			*ret = NULL;
