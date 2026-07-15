@@ -62,7 +62,7 @@ static int list_neighbours(int argc, char **argv) {
 
 static int parse_mac_address(const char *str, uint8_t *address) {
 	int num_bytes_out = 0;
-	while (*str && num_bytes_out < ESP_NOW_ETH_ALEN) {
+	while (*str && num_bytes_out < WIRELESS_ETH_ALEN) {
 		if (*str == ':') {
 			str++;
 			continue;
@@ -76,7 +76,7 @@ static int parse_mac_address(const char *str, uint8_t *address) {
 		str += 2;
 	}
 
-	return num_bytes_out == ESP_NOW_ETH_ALEN ? 0 : -EINVAL;
+	return num_bytes_out == WIRELESS_ETH_ALEN ? 0 : -EINVAL;
 }
 
 static struct {
@@ -94,7 +94,7 @@ static int node_info(int argc, char **argv) {
 	}
 
 	if (node_info_args.address->sval[0] && strlen(node_info_args.address->sval[0])) {
-		uint8_t address[ESP_NOW_ETH_ALEN];
+		uint8_t address[WIRELESS_ETH_ALEN];
 		int err = parse_mac_address(node_info_args.address->sval[0], address);
 		if (err) {
 			fprintf(stderr, "'%s' is not a valid node address\r\n", node_info_args.address->sval[0]);
@@ -144,7 +144,7 @@ static int reboot(int argc, char **argv) {
 	}
 
 	if (reboot_args.address->sval[0] && strlen(reboot_args.address->sval[0])) {
-		uint8_t address[ESP_NOW_ETH_ALEN];
+		uint8_t address[WIRELESS_ETH_ALEN];
 		int err = parse_mac_address(reboot_args.address->sval[0], address);
 		if (err) {
 			fprintf(stderr, "'%s' is not a valid node address\r\n", reboot_args.address->sval[0]);
@@ -194,7 +194,7 @@ static int uid(int argc, char **argv) {
 		return 1;
 	}
 
-	uint8_t address[ESP_NOW_ETH_ALEN];
+	uint8_t address[WIRELESS_ETH_ALEN];
 	int err = parse_mac_address(uid_args.address->sval[0], address);
 	if (err) {
 		fprintf(stderr, "'%s' is not a valid node address\r\n", uid_args.address->sval[0]);
@@ -953,7 +953,7 @@ static int color_channel_zero_offset(int argc, char **argv) {
 	}
 
 	if (color_channel_zero_offset_args.address->sval[0] && strlen(color_channel_zero_offset_args.address->sval[0])) {
-		uint8_t address[ESP_NOW_ETH_ALEN];
+		uint8_t address[WIRELESS_ETH_ALEN];
 		int err = parse_mac_address(color_channel_zero_offset_args.address->sval[0], address);
 		if (err) {
 			fprintf(stderr, "'%s' is not a valid node address\r\n", color_channel_zero_offset_args.address->sval[0]);
@@ -994,7 +994,7 @@ static int set_white_brightness(int argc, char **argv) {
 	}
 
 	if (set_white_brightness_args.address->sval[0] && strlen(set_white_brightness_args.address->sval[0])) {
-		uint8_t address[ESP_NOW_ETH_ALEN];
+		uint8_t address[WIRELESS_ETH_ALEN];
 		int err = parse_mac_address(set_white_brightness_args.address->sval[0], address);
 		if (err) {
 			fprintf(stderr, "'%s' is not a valid node address\r\n", set_white_brightness_args.address->sval[0]);

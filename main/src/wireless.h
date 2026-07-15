@@ -17,6 +17,7 @@
 #define WIRELESS_MAX_PACKET_SIZE	128
 #define WIRELESS_AP_PASSWORD_LENGTH	 16
 #define WIRELESS_ENCRYPTION_KEY_SIZE	CHACHA20_KEY_SIZE
+#define WIRELESS_ETH_ALEN 6
 
 typedef enum wireless_packet_type {
 	WIRELESS_PACKET_TYPE_BONK = 0,
@@ -39,11 +40,11 @@ typedef enum wireless_packet_type {
 	WIRELESS_PACKET_TYPE_BRIGHTNESS = 17,
 } wireless_packet_type_t;
 
-typedef uint8_t wireless_address_t[ESP_NOW_ETH_ALEN];
+typedef uint8_t wireless_address_t[WIRELESS_ETH_ALEN];
 
 typedef struct wireless_packet {
 	int64_t rx_timestamp;
-	uint8_t src_addr[ESP_NOW_ETH_ALEN];
+	uint8_t src_addr[WIRELESS_ETH_ALEN];
 	unsigned int len;
 	uint8_t data[WIRELESS_MAX_PACKET_SIZE];
 } wireless_packet_t;

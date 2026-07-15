@@ -35,7 +35,7 @@ typedef struct neighbour_static_info_packet {
 } __attribute__((packed)) neighbour_static_info_packet_t;
 
 typedef struct neighbour_rssi_info {
-	uint8_t address[ESP_NOW_ETH_ALEN];
+	uint8_t address[WIRELESS_ETH_ALEN];
 	int8_t rssi;
 } __attribute__((packed)) neighbour_rssi_info_t;
 
@@ -53,7 +53,7 @@ typedef struct neighbour_ota_info {
 
 typedef struct neighbour {
 	list_head_t list;
-	uint8_t address[ESP_NOW_ETH_ALEN];
+	uint8_t address[WIRELESS_ETH_ALEN];
 	int64_t last_local_adv_rx_timestamp_us;
 	int64_t local_to_remote_time_offset;
 	neighbour_advertisement_t last_advertisement;

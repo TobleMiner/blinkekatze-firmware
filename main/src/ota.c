@@ -58,7 +58,7 @@ typedef struct ota {
 	esp_partition_mmap_handle_t firmware_mmap_handle;
 	ota_state_t state;
 	int64_t last_tx_timestamp_us;
-	uint8_t update_peer[ESP_NOW_ETH_ALEN];
+	uint8_t update_peer[WIRELESS_ETH_ALEN];
 	int ap_ifindex;
 	int sta_ifindex;
 	size_t bytes_transfered;
@@ -370,7 +370,7 @@ static esp_err_t handle_ota_start_packet(const ota_packet_t *ota_packet, const w
 				const uint8_t *local_firmware_hash = app_desc->app_elf_sha256;
 				if (memcmp(local_firmware_hash, neighbour_firmware_hash, 32) || ota.ignore_version) {
 					ESP_LOGI(TAG, "Remote firmware is different from local firmware, commencing update");
-					memcpy(ota.update_peer, packet->src_addr, ESP_NOW_ETH_ALEN);
+					memcpy(ota.update_peer, packet->src_addr, WIRELESS_ETH_ALEN);
 					ota.update_size = ota_packet->init.firmware_size;
 					ota.state = OTA_STATE_STATION_CONNECT;
 				} else {

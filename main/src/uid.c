@@ -13,7 +13,7 @@
 typedef struct uid_packet {
 	uint8_t packet_type;
 	uint8_t enable;
-	uint8_t node_address[ESP_NOW_ETH_ALEN];
+	uint8_t node_address[WIRELESS_ETH_ALEN];
 } __attribute__((packed)) uid_packet_t;
 
 static const char *TAG = "uid";

@@ -44,7 +44,7 @@ typedef struct wireless_hmac_entry {
 
 static const char *TAG = "wireless";
 
-static const uint8_t wireless_broadcast_address[ESP_NOW_ETH_ALEN] = {
+static const uint8_t wireless_broadcast_address[WIRELESS_ETH_ALEN] = {
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
 
@@ -70,7 +70,7 @@ static bool scan_done = false;
 static bool sta_connected = false;
 static esp_netif_t *ap_netif = NULL;
 static esp_netif_t *sta_netif = NULL;
-static uint8_t ap_mac_address[ESP_NOW_ETH_ALEN];
+static uint8_t ap_mac_address[WIRELESS_ETH_ALEN];
 
 static int hmac_take(void) {
 	int idx = -1;
@@ -178,7 +178,7 @@ static bool packet_validate_hmac(const uint8_t *data, size_t data_len, const uin
 	int idx = hmac_take();
 	ESP_ERROR_CHECK(idx < 0);
 	mbedtls_md_context_t *hmac = &wireless_hmac_ctx[idx];
-	mbedtls_md_hmac_update(hmac, peer_address, ESP_NOW_ETH_ALEN);
+	mbedtls_md_hmac_update(hmac, peer_address, WIRELESS_ETH_ALEN);
 	mbedtls_md_hmac_update(hmac, data, data_len);
 	uint8_t digest[20];
 	mbedtls_md_hmac_finish(hmac, digest);
@@ -372,7 +372,7 @@ esp_err_t wireless_init() {
 		.ifidx = WIFI_IF_AP,
 		.encrypt = false,
 	};
-	memcpy(bcast_peer.peer_addr, wireless_broadcast_address, ESP_NOW_ETH_ALEN);
+	memcpy(bcast_peer.peer_addr, wireless_broadcast_address, WIRELESS_ETH_ALEN);
 	err = esp_now_add_peer(&bcast_peer);
 	if (err) {
 		ESP_LOGE(TAG, "Failed to add broadcast peer: %d", err);
