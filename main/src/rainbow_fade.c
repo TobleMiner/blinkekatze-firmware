@@ -4,8 +4,7 @@
 
 #include <string.h>
 
-#include <esp_log.h>
-#include <esp_timer.h>
+#include "bkhal/bklog.h"
 
 #include "color_palette.h"
 #include "color_palette_wled.h"
@@ -129,7 +128,7 @@ void rainbow_fade_apply(color_t *color) {
 void rainbow_fade_rx(const wireless_packet_t *packet) {
 	rainbow_fade_config_packet_t config_packet;
 	if (packet->len < sizeof(config_packet)) {
-		ESP_LOGD(TAG, "Received short packet, expected %u bytes but got only %u bytes",
+		BK_LOGD(TAG, "Received short packet, expected %u bytes but got only %u bytes",
 		         sizeof(config_packet), packet->len);
 		return;
 	}
