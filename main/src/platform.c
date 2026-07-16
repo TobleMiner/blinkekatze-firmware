@@ -1,10 +1,11 @@
 #include "platform.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <esp_log.h>
+#include "bkhal/bklog.h"
 
 #include "brightness.h"
 #include "color.h"
@@ -30,11 +31,11 @@ void platform_init(platform_t *plat, const platform_def_t *def) {
 	plat->default_brightness = BRIGHTNESS_MAX;
 }
 
-static esp_err_t platform_probe_(const platform_def_t *def, platform_t **platform) {
-	esp_err_t err;
+static int platform_probe_(const platform_def_t *def, platform_t **platform) {
+	int err;
 
 	for (unsigned int i = 0; i < 10; i++) {
-		esp_err_t err = def->ops->probe(platform);
+		int err = def->ops->probe(platform);
 
 		if (!err && (!platform || *platform)) {
 			return 0;
@@ -56,8 +57,8 @@ static const platform_def_t *find_platform_def_by_name(const char *name) {
 	return 0;
 }
 
-esp_err_t platform_probe(platform_t **platform) {
-	esp_err_t err;
+int platform_probe(platform_t **platform) {
+	int err;
 	const platform_def_t *def;
 	char *platform_name = settings_get_platform_name();
 	bool store_new_platform = true;
@@ -77,10 +78,10 @@ esp_err_t platform_probe(platform_t **platform) {
 	for (unsigned int i = 0; i < ARRAY_SIZE(platforms); i++) {
 		const platform_def_t *def = platforms[i];
 
-		ESP_LOGI(TAG, "Checking compatibility with platform %s...", def->name);
+		BK_LOGI(TAG, "Checking compatibility with platform %s...", def->name);
 		err = platform_probe_(def, platform);
 		if (!err && *platform) {
-			ESP_LOGI(TAG, "Platform %s is compatible", def->name);
+			BK_LOGI(TAG, "Platform %s is compatible", def->name);
 			if (store_new_platform) {
 				settings_set_platform_name(def->name);
 			}
@@ -88,8 +89,8 @@ esp_err_t platform_probe(platform_t **platform) {
 		}
 	}
 
-	ESP_LOGE(TAG, "Failed to find a compatible platform");
-	return ESP_FAIL;
+	BK_LOGE(TAG, "Failed to find a compatible platform");
+	return -ENOENT;
 }
 
 void platform_pre_schedule(platform_t *platform) {
@@ -112,12 +113,12 @@ bool platform_handle_packet(platform_t *platform, uint8_t packet_type, const wir
 	return false;
 }
 
-esp_err_t platform_set_color_channel_offset(platform_t *platform, unsigned int channel, unsigned int offset) {
+int platform_set_color_channel_offset(platform_t *platform, unsigned int channel, unsigned int offset) {
 	if (platform->def->ops->set_color_channel_offset) {
 		return platform->def->ops->set_color_channel_offset(platform, channel, offset);
 	}
 
-	return ESP_ERR_NOT_SUPPORTED;
+	return -ENOTSUP;
 }
 
 bool platform_is(const platform_t *platform, const char *name) {
