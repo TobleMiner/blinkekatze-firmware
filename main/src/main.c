@@ -71,10 +71,7 @@ static void led_update(void *arg) {
 	scheduler_schedule_task_relative(&led_update_task, led_update, NULL, MS_TO_US(10));
 }
 
-void app_main(void) {
-	gpio_reset_pin(0);
-	gpio_reset_pin(2);
-
+void blinkekatze_main(void) {
 	settings_init();
 
 	main_lock = xSemaphoreCreateMutexStatic(&main_lock_buffer);

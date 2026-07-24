@@ -20,7 +20,6 @@
 
 #include "color.h"
 #include "embedded_files.h"
-#include "network.h"
 #include "util.h"
 
 #define REV_ID_GPIO	4
@@ -295,7 +294,6 @@ esp_err_t platform_tallylight_v2_probe(platform_t **ret) {
 	tally->rmt_encoder = led_encoder;
 
 	bkgpio_init();
-	ESP_ERROR_CHECK(network_init());
 
 	esp_netif_inherent_config_t esp_netif_config = ESP_NETIF_INHERENT_DEFAULT_ETH();
 	esp_netif_config.if_key = "ETH_SPI_0";

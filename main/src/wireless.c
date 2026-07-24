@@ -17,7 +17,6 @@
 #include "embedded_files.h"
 #include "main.h"
 #include "neighbour.h"
-#include "network.h"
 #include "util.h"
 
 #define WIRELESS_RX_QUEUE_SIZE		8
@@ -277,11 +276,6 @@ static void generate_psk(char *dst, size_t len) {
 }
 
 esp_err_t wireless_init() {
-	esp_err_t err = network_init();
-	if (err) {
-		return err;
-	}
-
 	ap_netif = esp_netif_create_default_wifi_ap();
 	if (!ap_netif) {
 		return ESP_FAIL;
@@ -293,7 +287,7 @@ esp_err_t wireless_init() {
 	}
 
 	wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
-	err = esp_wifi_init(&wifi_cfg);
+	esp_err_t err = esp_wifi_init(&wifi_cfg);
 	if (err) {
 		return err;
 	}

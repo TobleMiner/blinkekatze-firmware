@@ -1,4 +1,7 @@
 set(hal_srcs_esp32
+	hal/esp32/init.c
+	hal/esp32/nvs.c
+	hal/esp32/network.c
 	hal/esp32/bkdelay.c
 	hal/esp32/bkfwinfo.c
 	hal/esp32/bkgpio.c
@@ -30,8 +33,6 @@ set(srcs
 	src/neighbour_rssi_delay_model.c
 	src/neighbour_static_info.c
 	src/neighbour_status.c
-	src/network.c
-	src/nvs.c
 	src/node_info.c
 	src/ota.c
 	src/platform_blinkekatze.c

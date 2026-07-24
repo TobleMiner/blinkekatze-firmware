@@ -17,7 +17,6 @@ static const char *TAG = "settings";
 static nvs_handle_t nvs;
 
 void settings_init() {
-	nvs_init();
 	ESP_ERROR_CHECK(nvs_open("settings", NVS_READWRITE, &nvs));
 }
 
