@@ -1,17 +1,15 @@
 #include "scheduler.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-
-#include <esp_err.h>
-#include <esp_log.h>
-#include <esp_timer.h>
+#include "bkhal/bkassert.h"
+#include "bkhal/bklog.h"
+#include "bkhal/bktime.h"
+#include "bkhal/bktimer.h"
 
 #include "main.h"
 
 typedef struct scheduler {
 	struct list_head tasks;
-	esp_timer_handle_t timer;
+	bktimer_t timer;
 	bool timer_running;
 	int64_t timer_deadline_us;
 	struct list_head tasks_schedule;
@@ -31,11 +29,11 @@ void scheduler_timer_cb(void *arg) {
 
 static void start_timer_for_task(scheduler_task_t *task) {
 	scheduler_t *scheduler = &scheduler_g;
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 
 	scheduler->timer_deadline_us = task->deadline_us;
 	scheduler->timer_running = true;
-	esp_timer_start_once(scheduler->timer, task->deadline_us > now ? task->deadline_us - now : 0);
+	bktimer_start_once(&scheduler->timer, task->deadline_us > now ? task->deadline_us - now : 0);
 }
 
 static void recalc_timer(void) {
@@ -45,7 +43,7 @@ static void recalc_timer(void) {
 		scheduler_task_t *task = LIST_GET_ENTRY(scheduler->tasks.next, scheduler_task_t, list);
 
 		if (scheduler->timer_deadline_us > task->deadline_us && scheduler->timer_running) {
-			esp_timer_stop(scheduler->timer);
+			bktimer_stop(&scheduler->timer);
 			scheduler->timer_running = false;
 		}
 		if (!scheduler->timer_running) {
@@ -61,7 +59,7 @@ void scheduler_run() {
 	scheduler_task_t *cursor;
 	struct list_head *next;
 
-	now = esp_timer_get_time();
+	now = bktime_get_monotonic_us();
 	LIST_FOR_EACH_ENTRY_SAFE(cursor, next, &scheduler->tasks, list) {
 		if (now >= cursor->deadline_us) {
 			LIST_DELETE(&cursor->list);
@@ -75,15 +73,9 @@ void scheduler_run() {
 
 void scheduler_init() {
 	scheduler_t *scheduler = &scheduler_g;
-	esp_timer_create_args_t timer_args = {
-		.callback = scheduler_timer_cb,
-		.arg = scheduler,
-		.dispatch_method = ESP_TIMER_TASK,
-		.skip_unhandled_events = true
-	};
 
 	INIT_LIST_HEAD(scheduler->tasks);
-	ESP_ERROR_CHECK(esp_timer_create(&timer_args, &scheduler->timer));
+	BK_ASSERT_ZERO(bktimer_init(&scheduler->timer, scheduler_timer_cb, &scheduler));
 	scheduler->timer_running = false;
 }
 
@@ -117,7 +109,7 @@ void scheduler_schedule_task(scheduler_task_t *task, scheduler_cb_f cb, void *ct
 }
 
 void scheduler_schedule_task_relative(scheduler_task_t *task, scheduler_cb_f cb, void *ctx, int64_t timeout_us) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 
 	scheduler_schedule_task(task, cb, ctx, now + timeout_us);
 }
