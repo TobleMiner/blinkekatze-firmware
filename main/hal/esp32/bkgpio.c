@@ -31,6 +31,18 @@ void bkgpio_set_direction(bkgpio_t gpio, bkgpio_direction_e dir) {
 	}
 }
 
+void bkgpio_set_pull_mode(bkgpio_t gpio, bkgpio_pull_mode_e mode) {
+	switch (mode) {
+	case BKGPIO_PULL_DOWN:
+		ESP_ERROR_CHECK(gpio_set_pull_mode(gpio, GPIO_PULLDOWN_ONLY));
+		break;
+	case BKGPIO_PULL_UP:
+		ESP_ERROR_CHECK(gpio_set_pull_mode(gpio, GPIO_PULLUP_ONLY));
+		break;
+	}
+}
+
+
 void bkgpio_set_level(bkgpio_t gpio, bool level) {
 	ESP_ERROR_CHECK(gpio_set_level(gpio, level));
 }
