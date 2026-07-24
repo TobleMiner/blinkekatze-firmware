@@ -35,10 +35,10 @@ set(srcs
 	src/neighbour_status.c
 	src/node_info.c
 	src/ota.c
-	src/platform_blinkekatze.c
-	src/platform_lacklight.c
-	src/platform_laempan.c
-	src/platform_tallylight_v2.c
+	src/platform/esp32/platform_blinkekatze.c
+	src/platform/esp32/platform_lacklight.c
+	src/platform/esp32/platform_laempan.c
+	src/platform/esp32/platform_tallylight_v2.c
 	src/platform.c
 	src/power_control.c
 	src/rainbow_fade.c
@@ -60,7 +60,7 @@ set(srcs
 	src/wireless.c)
 
 idf_component_register(SRCS ${srcs} ${hal_srcs_esp32}
-		       INCLUDE_DIRS "src" "hal/esp32/include" "hal/include"
+		       INCLUDE_DIRS "src" "src/platform/esp32" "hal/esp32/include" "hal/include"
 		       EMBED_FILES ${BUILD_DIR}/colorcal_16x16x16_9bit.bin ${BUILD_DIR}/colorcal_16x16x16_11bit.bin ${BUILD_DIR}/colorcal_16x16x16_12bit.bin ${BUILD_DIR}/colorcal_32x32x32_12bit.bin ${BUILD_DIR}/colorcal_laempan_16x16x16_11bit.bin ${PROJECT_DIR}/main/assets/wireless_key)
 
 add_custom_command(OUTPUT ${BUILD_DIR}/bq27546_inr18650_df.c
