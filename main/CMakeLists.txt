@@ -65,7 +65,7 @@ set(srcs
 idf_component_register(SRCS ${srcs} ${hal_srcs_esp32}
 		       INCLUDE_DIRS "src" "src/platform/esp32" "hal/esp32/include" "hal/include"
 		       EMBED_FILES ${BUILD_DIR}/colorcal_16x16x16_9bit.bin ${BUILD_DIR}/colorcal_16x16x16_11bit.bin ${BUILD_DIR}/colorcal_16x16x16_12bit.bin ${BUILD_DIR}/colorcal_32x32x32_12bit.bin ${BUILD_DIR}/colorcal_laempan_16x16x16_11bit.bin ${PROJECT_DIR}/main/assets/wireless_key)
-
+add_compile_definitions(PUBLIC ESP_IDF=1)
 add_custom_command(OUTPUT ${BUILD_DIR}/bq27546_inr18650_df.c
 		   COMMAND ${PROJECT_DIR}/tools/flash_stream_to_c.py ${CMAKE_CURRENT_LIST_DIR}/assets/bq27546_INR18650-35E.df.fs ${BUILD_DIR}/bq27546_inr18650_df.c bq27546_inr18650_dataflash
 		   DEPENDS ${CMAKE_CURRENT_LIST_DIR}/assets/bq27546_INR18650-35E.df.fs ${PROJECT_DIR}/tools/flash_stream_to_c.py
