@@ -6,6 +6,7 @@ set(hal_srcs_esp32
 	hal/esp32/bkfwinfo.c
 	hal/esp32/bkgpio.c
 	hal/esp32/bki2c.c
+	hal/esp32/bkkvs.c
 	hal/esp32/bklock.c
 	hal/esp32/bkreset.c
 	hal/esp32/bktask.c
