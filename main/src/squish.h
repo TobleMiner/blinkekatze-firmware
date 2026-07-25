@@ -2,8 +2,6 @@
 
 #include <stdint.h>
 
-#include <esp_err.h>
-
 #include "color.h"
 #include "neighbour.h"
 #include "scheduler.h"

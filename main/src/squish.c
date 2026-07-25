@@ -2,8 +2,8 @@
 
 #include <string.h>
 
-#include <esp_log.h>
-#include <esp_timer.h>
+#include "bkhal/bklog.h"
+#include "bkhal/bktime.h"
 
 #include "neighbour_rssi_delay_model.h"
 
@@ -34,7 +34,7 @@ static const neighbour_rssi_delay_model_t squish_delay_model = {
 
 static uint16_t squish_calculate_remote(squish_t *squish) {
 	uint16_t squishedness = 0;
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	for (int i = 0; i < ARRAY_SIZE(squish->remote_squishes); i++) {
 		squish_remote_t *remote_squish = &squish->remote_squishes[i];
 		if (remote_squish->timestamp_us < now) {
@@ -52,14 +52,14 @@ static uint16_t squish_calculate_remote(squish_t *squish) {
 static void squish_tx(squish_t *squish) {
 	squish_packet_t squish_packet = {
 		.packet_type = WIRELESS_PACKET_TYPE_SQUISH,
-		.timestamp_us = esp_timer_get_time(),
+		.timestamp_us = bktime_get_monotonic_us(),
 		.squish = squish->local_squishedness
 	};
 	wireless_broadcast((const uint8_t *)&squish_packet, sizeof(squish_packet));
 }
 
 static void squish_tx_peak(squish_t *squish) {
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	int64_t delta_us = now - squish->timestamp_last_tx_us;
 
 	if (delta_us / 1000LL >= SQUISH_MAX_TX_INTERVAL_MS) {
@@ -71,7 +71,7 @@ static void squish_tx_peak(squish_t *squish) {
 
 static void squish_tx_delayed(squish_t *squish) {
 	if (squish->peak_not_sent) {
-		int64_t now = esp_timer_get_time();
+		int64_t now = bktime_get_monotonic_us();
 		int64_t delta_us = now - squish->timestamp_last_tx_us;
 
 		if (delta_us / 1000LL >= SQUISH_MAX_TX_INTERVAL_MS) {
@@ -81,16 +81,16 @@ static void squish_tx_delayed(squish_t *squish) {
 	}
 }
 
-static esp_err_t squish_update_(squish_t *squish) {
+static int squish_update_(squish_t *squish) {
 	if (squish->baro) {
-		esp_err_t err = spl06_update(squish->baro);
+		int err = spl06_update(squish->baro);
 		if (err) {
-			ESP_LOGE(TAG, "Failed to update barometer: %d", err);
+			BK_LOGE(TAG, "Failed to update barometer: %d", err);
 			return err;
 		}
 	}
 
-	int64_t now = esp_timer_get_time();
+	int64_t now = bktime_get_monotonic_us();
 	int64_t delta_us = now - squish->timestamp_last_update_us;
 	if (squish->local_squishedness) {
 		uint32_t squish_decay = (uint32_t)MAX_SQUISHEDNESS * delta_us / (uint32_t)SQUISH_RECOVERY_INTERVAL_MS / 1000UL;
@@ -136,7 +136,7 @@ static esp_err_t squish_update_(squish_t *squish) {
 	squish_tx_delayed(squish);
 	squish->squishedness = MAX(squish->local_squishedness, squish_calculate_remote(squish));
 	squish->timestamp_last_update_us = now;
-	return ESP_OK;
+	return 0;
 }
 
 static void squish_update(void *arg);
@@ -196,7 +196,7 @@ void squish_apply(const squish_t *squish, color_hsv_t *color) {
 		int32_t local_bend = bend - scale1 - scale2;
 		color->h = mid_hue + (final_hue - mid_hue) * local_bend / scale3;
 		color->s = mid_saturation + (final_saturation - mid_saturation) * local_bend / scale2;
-		ESP_LOGI(TAG, "Saturation: %u, local_bend: %ld, scale2: %ld", color->s, local_bend, scale2);
+		BK_LOGI(TAG, "Saturation: %u, local_bend: %ld, scale2: %ld", color->s, local_bend, scale2);
 */
 	}
 }
@@ -204,7 +204,7 @@ void squish_apply(const squish_t *squish, color_hsv_t *color) {
 void squish_rx(squish_t *squish, const wireless_packet_t *packet, const neighbour_t *neigh) {
 	squish_packet_t squish_packet;
 	if (packet->len < sizeof(squish_packet)) {
-		ESP_LOGD(TAG, "Received short packet. Expected %u bytes but got %u bytes", sizeof(squish_packet), packet->len);
+		BK_LOGD(TAG, "Received short packet. Expected %u bytes but got %u bytes", sizeof(squish_packet), packet->len);
 		return;
 	}
 	memcpy(&squish_packet, packet->data, sizeof(squish_packet));
