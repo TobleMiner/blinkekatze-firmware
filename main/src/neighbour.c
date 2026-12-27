@@ -276,11 +276,11 @@ static esp_err_t send_next_rssi_report(void) {
 		reports_in_packet++;
 	}
 
-	ESP_LOGD(TAG, "Sending RSSI report with %u RSSI entries", num_neighbours);
+	ESP_LOGD(TAG, "Sending RSSI report with %u RSSI entries", reports_in_packet);
 
 	// Fill in packet metadata
 	full_rssi_report_packet.info.packet_type = WIRELESS_PACKET_TYPE_NEIGHBOUR_RSSI_REPORT;
-	full_rssi_report_packet.info.num_rssi_reports = num_neighbours;
+	full_rssi_report_packet.info.num_rssi_reports = reports_in_packet;
 
 	// Send the report
 	esp_err_t err = wireless_broadcast((const uint8_t *)&full_rssi_report_packet,
