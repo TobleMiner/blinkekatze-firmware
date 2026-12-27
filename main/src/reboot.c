@@ -15,7 +15,7 @@ static const char *TAG = "reboot";
 
 void reboot_tx(const uint8_t *address) {
 	reboot_packet_t reboot_packet = {
-		.packet_type = WIRELESS_PACKET_TYPE_UID
+		.packet_type = WIRELESS_PACKET_TYPE_REBOOT
 	};
 	memcpy(reboot_packet.node_address, address, sizeof(reboot_packet.node_address));
 	ESP_LOGD(TAG, "rebooting "MACSTR,
