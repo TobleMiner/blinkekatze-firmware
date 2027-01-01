@@ -1056,6 +1056,35 @@ static int set_brightness(int argc, char **argv) {
 	return 0;
 }
 
+static struct {
+	struct arg_str *address;
+	struct arg_end *end;
+} settings_erase_all_args;
+
+static int settings_erase_all_handler(int argc, char **argv) {
+	settings_erase_all_args.address->sval[0] = "";
+
+	int errors = arg_parse(argc, argv, (void **)&settings_erase_all_args);
+	if (errors) {
+		arg_print_errors(stderr, settings_erase_all_args.end, argv[0]);
+		return 1;
+	}
+
+	if (settings_erase_all_args.address->sval[0] && strlen(settings_erase_all_args.address->sval[0])) {
+		uint8_t address[ESP_NOW_ETH_ALEN];
+		int err = parse_mac_address(settings_erase_all_args.address->sval[0], address);
+		if (err) {
+			fprintf(stderr, "'%s' is not a valid node address\r\n", settings_erase_all_args.address->sval[0]);
+			return 1;
+		}
+
+		settings_erase_all_tx(address);
+	} else {
+		settings_erase_all();
+	}
+	return 0;
+}
+
 #define ADD_COMMAND(name_, help_, func_) \
 	ADD_COMMAND_ARGS(name_, help_, func_, NULL)
 
@@ -1371,6 +1400,14 @@ esp_err_t shell_init(bonk_t *bonk_, platform_t *platform_) {
 			 "Set global brightness (0 - 255)",
 			 set_brightness,
 			 &set_brightness_args);
+
+	settings_erase_all_args.address = arg_str0(NULL, NULL, "address", "Address of target node. Local node if omitted");
+	settings_erase_all_args.end = arg_end(1);
+
+	ADD_COMMAND_ARGS("settings_erase_all",
+			 "Erase all persistently stored settings",
+			 settings_erase_all_handler,
+			 &settings_erase_all_args);
 
 	esp_console_dev_usb_serial_jtag_config_t hw_config = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
 	esp_err_t err = esp_console_new_repl_usb_serial_jtag(&hw_config, &repl_config, &repl);
