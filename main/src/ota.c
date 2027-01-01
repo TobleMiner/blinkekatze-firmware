@@ -30,6 +30,7 @@
 #define OTA_UPDATE_BLINK_INTERVAL_MS	500
 #define OTA_STA_CONNECT_TIMEOUT_MS	10000
 #define OTA_STATUS_TIMEOUT_MS		5000
+#define OTA_MARK_GOOD_TIME_MS		60000UL
 
 typedef enum ota_state {
 	OTA_STATE_IDLE,
@@ -71,6 +72,7 @@ typedef struct ota {
 	tcp_client_t tcp_client;
 	const esp_partition_t *update_part;
 	scheduler_task_t update_task;
+	bool ota_verified;
 } ota_t;
 
 typedef enum ota_packet_type {
@@ -292,7 +294,36 @@ static esp_err_t ota_handle_done(void) {
 	}
 }
 
+static bool ota_image_needs_verify(void) {
+	const esp_partition_t *running = esp_ota_get_running_partition();
+	if (!running) {
+		return true;
+	}
+
+	esp_ota_img_states_t ota_state;
+	esp_err_t err = esp_ota_get_state_partition(running, &ota_state);
+	switch (err) {
+	case ESP_OK:
+		break;
+	case ESP_ERR_NOT_SUPPORTED:
+	case ESP_ERR_NOT_FOUND:
+		return false;
+	default:
+		return true;
+	}
+
+	return ota_state == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
 static esp_err_t ota_update_() {
+	if (!ota.ota_verified && esp_timer_get_time() >= MS_TO_US(OTA_MARK_GOOD_TIME_MS)) {
+		if (ota_image_needs_verify()) {
+			ESP_LOGI(TAG, "Device has been up for more than a minute, marking OTA as good");
+			esp_ota_mark_app_valid_cancel_rollback();
+		}
+		ota.ota_verified = true;
+	}
+
 	switch (ota.state) {
 	case OTA_STATE_SERVING:
 		ota_announce_serve();
