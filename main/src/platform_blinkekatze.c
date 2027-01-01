@@ -31,6 +31,10 @@
 static const char *TAG = "blinkekatze";
 static const size_t dma_buf_len = ALIGN_UP(BYTES_RESET + BYTES_DATA + BYTES_RESET, 4);
 
+static gpio_hal_context_t gpio_hal = {
+	.dev = GPIO_HAL_GET_HW(GPIO_PORT_0)
+};
+
 static uint8_t *led_set_color_component(uint8_t *data, uint8_t val) {
 	for (int i = 0; i < 8; i++) {
 		bool bit = !!(val & (1 << (7 - i)));
@@ -180,7 +184,7 @@ static void pre_schedule(platform_t *platform) {
 	if (!plat->is_rev2) {
 		gpio_set_direction(3, GPIO_MODE_OUTPUT);
 		gpio_set_level(3, 0);
-		gpio_hal_iomux_func_sel(GPIO_PIN_MUX_REG[3], PIN_FUNC_GPIO);
+		gpio_hal_func_sel(&gpio_hal, 3, PIN_FUNC_GPIO);
 	}
 
 }
@@ -216,7 +220,7 @@ static void set_rdb_led_color(platform_t *platform, uint16_t r, uint16_t g, uint
 			if (!plat->is_rev2) {
 				gpio_set_direction(3, GPIO_MODE_OUTPUT);
 				gpio_set_level(3, 0);
-				gpio_hal_iomux_func_sel(GPIO_PIN_MUX_REG[3], PIN_FUNC_GPIO);
+				gpio_hal_func_sel(&gpio_hal, 3, PIN_FUNC_GPIO);
 			}
 
 			plat->xfer.length = dma_buf_len * 8;
@@ -238,7 +242,7 @@ static void set_rdb_led_color(platform_t *platform, uint16_t r, uint16_t g, uint
 			} else {
 				gpio_set_direction(plat->is_rev2 ? 3 : 7, GPIO_MODE_OUTPUT);
 				gpio_set_level(plat->is_rev2 ? 3 : 7, 0);
-				gpio_hal_iomux_func_sel(GPIO_PIN_MUX_REG[plat->is_rev2 ? 3 : 7], PIN_FUNC_GPIO);
+				gpio_hal_func_sel(&gpio_hal, plat->is_rev2 ? 3 : 7, PIN_FUNC_GPIO);
 				plat->leds_on = false;
 			}
 		}
