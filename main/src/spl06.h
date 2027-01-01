@@ -17,6 +17,8 @@ typedef struct spl06 {
 		} i2c;
 	};
 	int32_t pressure;
+	unsigned int consecutive_update_failures;
+	unsigned int consecutive_identical_readings;
 } spl06_t;
 
 esp_err_t spl06_init_spi(spl06_t *spl, spi_host_device_t spi_host, int gpio_cs);

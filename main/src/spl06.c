@@ -23,6 +23,9 @@
 
 #define REG_PRODUCT_ID		0x0D
 
+#define CONSECUTIVE_UPDATE_FAILURE_RESET_THRESHOLD	10
+#define STUCK_VALUE_THRESHOLD	100
+
 static const char *TAG = "spl06";
 
 static esp_err_t write_reg(spl06_t *spl, uint8_t reg, uint8_t val) {
@@ -107,17 +110,8 @@ static esp_err_t read_24bit_signed(spl06_t *spl, uint8_t reg, int32_t *val) {
 	}
 }
 
-
-esp_err_t spl06_init_(spl06_t *spl) {
-	uint8_t prod_rev;
-	esp_err_t err = read_reg(spl, REG_PRODUCT_ID, &prod_rev);
-	if (err) {
-		ESP_LOGE(TAG, "Failed to read product id: %d", err);
-		return err;
-	}
-	ESP_LOGI(TAG, "Found SPL06-001 prod: %u, rev: %u", prod_rev >> 4, prod_rev & 0x0f);
-
-	err = write_reg(spl, REG_RESET_FIFO_FLUSH, SOFT_RST);
+static esp_err_t spl06_reset_(spl06_t *spl) {
+	esp_err_t err = write_reg(spl, REG_RESET_FIFO_FLUSH, SOFT_RST);
 	if (err) {
 		ESP_LOGE(TAG, "Failed to reset sensor: %d", err);
 		return err;
@@ -147,8 +141,20 @@ esp_err_t spl06_init_(spl06_t *spl) {
 		ESP_LOGE(TAG, "Failed to start pressure measurement: %d", err);
 		return err;
 	}
-	spl->pressure = 0;
 	return ESP_OK;
+}
+
+static esp_err_t spl06_init_(spl06_t *spl) {
+	uint8_t prod_rev;
+	esp_err_t err = read_reg(spl, REG_PRODUCT_ID, &prod_rev);
+	if (err) {
+		ESP_LOGE(TAG, "Failed to read product id: %d", err);
+		return err;
+	}
+	ESP_LOGI(TAG, "Found SPL06-001 prod: %u, rev: %u", prod_rev >> 4, prod_rev & 0x0f);
+
+	spl->pressure = 0;
+	return spl06_reset_(spl);
 }
 
 esp_err_t spl06_init_spi(spl06_t *spl, spi_host_device_t spi_host, int gpio_cs) {
@@ -181,7 +187,7 @@ esp_err_t spl06_init_i2c(spl06_t *spl, i2c_bus_t *bus, uint8_t address) {
 	return spl06_init_(spl);
 }
 
-esp_err_t spl06_update(spl06_t *spl) {
+static esp_err_t spl06_update_(spl06_t *spl) {
 	uint8_t status;
 	esp_err_t err = read_reg(spl, REG_MEAS_CFG, &status);
 	if (err) {
@@ -200,6 +206,33 @@ esp_err_t spl06_update(spl06_t *spl) {
 	}
 
 	return ESP_OK;
+}
+
+esp_err_t spl06_update(spl06_t *spl) {
+	int32_t last_pressure = spl->pressure;
+	esp_err_t err = spl06_update_(spl);
+	if (err) {
+		if (spl->consecutive_update_failures >= CONSECUTIVE_UPDATE_FAILURE_RESET_THRESHOLD) {
+			ESP_LOGE(TAG, "Updating measurement faild %u times, soft-resetting sensor", spl->consecutive_update_failures);
+			spl06_reset_(spl);
+			spl->consecutive_update_failures = 0;
+		}
+		spl->consecutive_update_failures++;
+	} else {
+		spl->consecutive_update_failures = 0;
+		if (spl->pressure == last_pressure) {
+			if (spl->consecutive_identical_readings >= STUCK_VALUE_THRESHOLD) {
+				ESP_LOGE(TAG, "Pressure reading did not change for %u samples, sensor seems to be stuck. Soft-resetting sensor", spl->consecutive_identical_readings);
+				spl06_reset_(spl);
+				spl->consecutive_identical_readings = 0;
+			}
+			spl->consecutive_identical_readings++;
+
+		} else {
+			spl->consecutive_identical_readings = 0;
+		}
+	}
+	return err;
 }
 
 int32_t spl06_get_pressure(spl06_t *spl) {
