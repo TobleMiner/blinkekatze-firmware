@@ -182,6 +182,9 @@ void app_main(void) {
 					case WIRELESS_PACKET_TYPE_BRIGHTNESS:
 						brightness_rx(&packet);
 						break;
+					case WIRELESS_PACKET_TYPE_SETTINGS:
+						settings_rx(&packet);
+						break;
 					default:
 						if (!platform_handle_packet(platform, packet_type, &packet)) {
 							ESP_LOGD(TAG, "Unknown packet type 0x%02x", packet_type);

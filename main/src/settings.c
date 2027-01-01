@@ -6,11 +6,23 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
-#include <esp_err.h>
 #include <esp_log.h>
+#include <esp_mac.h>
 #include <nvs_flash.h>
 
 #include "nvs.h"
+
+#define SETTINGS_PACKET_XMIT_TIMES 5
+
+typedef enum settings_packet_subtype {
+	SETTINGS_ERASE_ALL,
+} settings_packet_subtype_t;
+
+typedef struct settings_packet {
+	uint8_t packet_type;
+	uint8_t node_address[ESP_NOW_ETH_ALEN];
+	uint8_t packet_subtype;
+} __attribute__((packed)) settings_packet_t;
 
 static const char *TAG = "settings";
 
@@ -167,4 +179,59 @@ void settings_set_platform_name(const char *name) {
 
 char *settings_get_platform_name(void) {
 	return nvs_get_string("platform");
+}
+
+void settings_erase_all() {
+	nvs_erase_all(nvs);
+	nvs_commit(nvs);
+}
+
+void settings_erase_all_tx(const uint8_t *address) {
+	settings_packet_t settings_packet = {
+		.packet_type = WIRELESS_PACKET_TYPE_SETTINGS,
+		.packet_subtype = SETTINGS_ERASE_ALL
+	};
+	memcpy(settings_packet.node_address, address, sizeof(settings_packet.node_address));
+
+	for (uint8_t i = 0; i < SETTINGS_PACKET_XMIT_TIMES; i++) {
+		wireless_broadcast((const uint8_t *)&settings_packet, sizeof(settings_packet));
+	}
+
+	const uint8_t *mac_address = wireless_get_mac_address();
+	const uint8_t *bcast_address = wireless_get_broadcast_address();
+	if (memcmp(mac_address, settings_packet.node_address, sizeof(settings_packet.node_address)) &&
+	    memcmp(bcast_address, settings_packet.node_address, sizeof(settings_packet.node_address))) {
+		settings_erase_all();
+	}
+}
+
+esp_err_t settings_rx(const wireless_packet_t *packet) {
+	settings_packet_t settings_packet;
+	if (packet->len < sizeof(settings_packet)) {
+		ESP_LOGD(TAG, "Settings packet received. Expected %u byte but got only %u bytes",
+			 sizeof(settings_packet), (unsigned int)packet->len);
+		return ESP_ERR_INVALID_ARG;
+	}
+	memcpy(&settings_packet, packet->data, sizeof(settings_packet));
+
+	ESP_LOGV(TAG, "Got %u settings for "MACSTR,
+		 settings_packet.packet_subtype,
+		 MAC2STR(settings_packet.node_address));
+	const uint8_t *mac_address = wireless_get_mac_address();
+	const uint8_t *bcast_address = wireless_get_broadcast_address();
+	if (memcmp(mac_address, settings_packet.node_address, sizeof(settings_packet.node_address)) &&
+	    memcmp(bcast_address, settings_packet.node_address, sizeof(settings_packet.node_address))) {
+		return ESP_OK;
+	}
+
+	switch ((settings_packet_subtype_t)settings_packet.packet_subtype) {
+	case SETTINGS_ERASE_ALL:
+		settings_erase_all();
+		break;
+	default:
+		ESP_LOGI(TAG, "Received unknown settings packet subtype %u", settings_packet.packet_subtype);
+		return ESP_ERR_INVALID_ARG;
+	}
+
+	return ESP_OK;
 }
