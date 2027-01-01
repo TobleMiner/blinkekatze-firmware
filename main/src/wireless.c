@@ -515,6 +515,11 @@ bool wireless_is_local_address(const uint8_t *addr) {
 	return !memcmp(addr, ap_mac_address, sizeof(ap_mac_address));
 }
 
+bool wireless_is_for_me(const uint8_t *addr, bool accept_bcast) {
+	return wireless_is_local_address(addr) ||
+	       (accept_bcast && wireless_is_broadcast_address(addr));
+}
+
 void wireless_set_encryption_enable(bool enable) {
 	wireless_encryption_enabled = enable;
 }

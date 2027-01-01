@@ -44,10 +44,7 @@ esp_err_t uid_rx(const wireless_packet_t *packet) {
 	ESP_LOGV(TAG, "Got %s UID for "MACSTR,
 		 uid_packet.enable ? "enable" : "disable",
 		 MAC2STR(uid_packet.node_address));
-	const uint8_t *mac_address = wireless_get_mac_address();
-	const uint8_t *bcast_address = wireless_get_broadcast_address();
-	if (!memcmp(mac_address, uid_packet.node_address, sizeof(uid_packet.node_address)) ||
-	    !memcmp(bcast_address, uid_packet.node_address, sizeof(uid_packet.node_address))) {
+	if (wireless_is_for_me(uid_packet.node_address, true)) {
 		uid_enabled = !!uid_packet.enable;
 	}
 

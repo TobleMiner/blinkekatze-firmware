@@ -197,10 +197,7 @@ void settings_erase_all_tx(const uint8_t *address) {
 		wireless_broadcast((const uint8_t *)&settings_packet, sizeof(settings_packet));
 	}
 
-	const uint8_t *mac_address = wireless_get_mac_address();
-	const uint8_t *bcast_address = wireless_get_broadcast_address();
-	if (memcmp(mac_address, settings_packet.node_address, sizeof(settings_packet.node_address)) &&
-	    memcmp(bcast_address, settings_packet.node_address, sizeof(settings_packet.node_address))) {
+	if (wireless_is_for_me(settings_packet.node_address, true)) {
 		settings_erase_all();
 	}
 }
@@ -217,10 +214,7 @@ esp_err_t settings_rx(const wireless_packet_t *packet) {
 	ESP_LOGV(TAG, "Got %u settings for "MACSTR,
 		 settings_packet.packet_subtype,
 		 MAC2STR(settings_packet.node_address));
-	const uint8_t *mac_address = wireless_get_mac_address();
-	const uint8_t *bcast_address = wireless_get_broadcast_address();
-	if (memcmp(mac_address, settings_packet.node_address, sizeof(settings_packet.node_address)) &&
-	    memcmp(bcast_address, settings_packet.node_address, sizeof(settings_packet.node_address))) {
+	if (!wireless_is_for_me(settings_packet.node_address, true)) {
 		return ESP_OK;
 	}
 

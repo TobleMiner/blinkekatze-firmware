@@ -68,6 +68,7 @@ const uint8_t *wireless_get_mac_address(void);
 const uint8_t *wireless_get_broadcast_address(void);
 bool wireless_is_broadcast_address(const uint8_t *addr);
 bool wireless_is_local_address(const uint8_t *addr);
+bool wireless_is_for_me(const uint8_t *addr, bool accept_bcast);
 void wireless_set_encryption_enable(bool enable);
 void wireless_set_replay_protection_enable(bool enable);
 esp_err_t wireless_set_encryption_key(const uint8_t *key, unsigned int len);
