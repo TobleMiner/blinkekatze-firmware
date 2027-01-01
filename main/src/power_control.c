@@ -12,6 +12,7 @@
 
 #include "debounce.h"
 #include "scheduler.h"
+#include "settings.h"
 #include "shared_config.h"
 #include "util.h"
 
@@ -100,6 +101,8 @@ void power_control_rx(const wireless_packet_t *packet) {
 
 	if (shared_config_update_remote(&power_control.shared_cfg, &config_packet.shared_cfg_hdr)) {
 		power_control.ignore_power_switch = !!(config_packet.flags & FLAG_IGNORE_POWER_SWITCH);
+		settings_set_ignore_power_switch(power_control.ignore_power_switch);
+
 		power_control.battery_discharge_mode_enabled = !!(config_packet.flags & FLAG_BATTERY_DISCHARGE_MODE);
 
 		unsigned int target_soc = config_packet.battery_discharge_soc;
@@ -363,6 +366,7 @@ esp_err_t power_control_init(bq24295_t *charger, bq27546_t *gauge) {
 	power_control.battery_discharge_soc = DEFAULT_BATTERY_DISCHARGE_SOC;
 	power_control.power_state = POWER_STATE_ON;
 	power_control.battery_storage_state = BATTERY_STORAGE_STATE_CHARGING;
+	power_control.ignore_power_switch = settings_get_ignore_power_switch();
 
 	if (charger) {
 		debounce_bool_init(&power_control.power_switch_debounce, 3);

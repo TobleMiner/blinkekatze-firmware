@@ -181,6 +181,14 @@ char *settings_get_platform_name(void) {
 	return nvs_get_string("platform");
 }
 
+void settings_set_ignore_power_switch(bool enable) {
+	nvs_set_bool("ign_pwr_switch", enable);
+}
+
+bool settings_get_ignore_power_switch(void) {
+	return nvs_get_bool("ign_pwr_switch", false);
+}
+
 void settings_erase_all() {
 	nvs_erase_all(nvs);
 	nvs_commit(nvs);

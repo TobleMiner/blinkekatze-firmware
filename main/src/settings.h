@@ -20,6 +20,9 @@ unsigned int settings_get_color_channel_zero_offset(unsigned int channel);
 void settings_set_platform_name(const char *name);
 char *settings_get_platform_name(void);
 
+void settings_set_ignore_power_switch(bool enable);
+bool settings_get_ignore_power_switch(void);
+
 void settings_erase_all(void);
 void settings_erase_all_tx(const uint8_t *address);
 esp_err_t settings_rx(const wireless_packet_t *packet);
