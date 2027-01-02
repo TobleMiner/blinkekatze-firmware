@@ -291,7 +291,11 @@ static esp_err_t send_next_rssi_report(void) {
 	}
 
 	neighbours.rssi_report_index += reports_in_packet;
-	neighbours.rssi_report_index %= num_neighbours;
+	if (num_neighbours) {
+		neighbours.rssi_report_index %= num_neighbours;
+	} else {
+		neighbours.rssi_report_index = 0;
+	}
 
 	return ESP_OK;
 }
